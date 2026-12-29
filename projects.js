@@ -77,9 +77,10 @@ const FEATURED_SYSTEMS = [
     ],
     stack: ["Onshape CAD", "3D Surface Modeling", "STL Assembly", "Aero Packaging"],
     media: {
-      type: "image",
-      src: "assets/f1-car-cad.png",
-      alt: "Studio 3D render of Muhammad Hurzuk's Onshape F1 Car CAD STL model"
+      type: "video",
+      src: "assets/f1-car-cad.webm?v=22",
+      poster: "assets/f1-car-cad.png",
+      alt: "Cinematic 360-degree 3D CAD turntable of Muhammad Hurzuk's Onshape Formula 1 chassis, wings, sidepods, and cockpit halo"
     },
     repoUrl: "https://github.com/HMAmmaar/CAD-projects"
   },
@@ -313,8 +314,9 @@ const REPOSITORY_INDEX = [
     stack: "Onshape · STL · DXF",
     url: "https://github.com/HMAmmaar/CAD-projects",
     media: {
-      type: "image",
-      src: "assets/f1-car-cad.png"
+      type: "video",
+      src: "assets/f1-car-cad.webm?v=22",
+      poster: "assets/f1-car-cad.png"
     }
   },
   {
