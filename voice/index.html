@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voice Studio — Open-Source Charity Voice-Over Studio</title>
-  <meta name="description" content="Warm, 100% local in-browser voice-cloning studio for charity fundraising voice-overs. Powered by open-source Kyutai Pocket TTS." />
+  <title>Voice Studio — Charity Voice-Over Studio</title>
+  <meta name="description" content="Simple voice-cloning studio for charity fundraising voice-overs." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600&family=Lato:wght@400;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600&family=Lato:wght@400;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -31,9 +31,79 @@
         <a href="../" class="back-link">← muhammadhurzuk.github.io</a>
       </div>
 
-      <div class="status-pill is-loading" id="engine-status-pill" role="status" aria-live="polite">
-        <span class="status-pill__dot" id="status-dot" aria-hidden="true"></span>
-        <span class="status-pill__text" id="status-text">Initializing…</span>
+      <div class="engine-control" id="engine-control">
+        <button type="button" class="status-pill is-loading" id="engine-status-pill" aria-expanded="false" aria-controls="engine-popover" aria-haspopup="true">
+          <span class="status-pill__dot" id="status-dot" aria-hidden="true"></span>
+          <span class="status-pill__text" id="status-text">Connecting…</span>
+          <svg class="status-pill__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        <div class="engine-popover" id="engine-popover" role="dialog" aria-label="Voice engine settings" hidden>
+          <div class="engine-popover__header">
+            <span class="engine-popover__title">Engine</span>
+            <span class="engine-popover__hint">Switch anytime</span>
+          </div>
+
+          <!-- Option 1: Colab GPU (Qwen3-TTS) -->
+          <div class="engine-option" id="engine-opt-colab">
+            <div class="engine-option__top">
+              <div class="engine-option__text">
+                <div class="engine-option__name">Colab GPU</div>
+                <div class="engine-option__desc">Qwen3-TTS 1.7B · Saves to Drive</div>
+              </div>
+              <span class="engine-option__badge" id="badge-colab" hidden>Active</span>
+            </div>
+            <div class="engine-input-row">
+              <label for="colab-url-input" class="sr-only">Colab GPU tunnel URL</label>
+              <input type="url" id="colab-url-input" class="text-input text-input--sm" placeholder="https://xxxx.trycloudflare.com" />
+              <button type="button" class="btn btn-sm btn-primary" id="btn-colab-connect">Connect</button>
+              <button type="button" class="btn btn-sm btn-cancel" id="btn-colab-disconnect" hidden>Off</button>
+            </div>
+            <div class="engine-option__links">
+              <a href="https://colab.research.google.com/drive/1dIo7OXz-BzJMdEUtquPjaO0v5zt2z6J6" target="_blank" rel="noopener noreferrer" class="engine-link" id="link-colab-notebook">
+                Open Colab Notebook ↗
+              </a>
+              <span class="engine-option__status" id="colab-connect-status"></span>
+            </div>
+          </div>
+
+          <!-- Option 2: Gemini 3.8 Flash TTS -->
+          <div class="engine-option" id="engine-opt-gemini">
+            <div class="engine-option__top">
+              <div class="engine-option__text">
+                <div class="engine-option__name">Gemini 3.8 Flash TTS</div>
+                <div class="engine-option__desc">Cloud API · English &amp; বাংলা</div>
+              </div>
+              <span class="engine-option__badge" id="badge-gemini" hidden>Active</span>
+            </div>
+            <div class="engine-input-row">
+              <label for="gemini-url-input" class="sr-only">Gemini TTS backend URL</label>
+              <input type="url" id="gemini-url-input" class="text-input text-input--sm" placeholder="https://voice-studio-213878276528.us-east1.run.app" />
+              <button type="button" class="btn btn-sm btn-primary" id="btn-gemini-connect">Connect</button>
+              <button type="button" class="btn btn-sm btn-cancel" id="btn-gemini-disconnect" hidden>Off</button>
+            </div>
+            <span class="engine-option__status" id="gemini-connect-status"></span>
+            <span class="gemini-quota-line" id="gemini-quota-line" hidden></span>
+            <div class="gemini-auth-bar" id="gemini-auth-bar" hidden>
+              <span class="gemini-user-email" id="gemini-auth-status">Unlocked</span>
+              <button type="button" class="copy-btn copy-btn--xs" id="btn-lock-studio">Lock</button>
+            </div>
+          </div>
+
+          <!-- Option 3: In-Browser Pocket TTS -->
+          <div class="engine-option" id="engine-opt-local">
+            <div class="engine-option__top">
+              <div class="engine-option__text">
+                <div class="engine-option__name">In-Browser</div>
+                <div class="engine-option__desc">Local fallback · Private</div>
+              </div>
+              <span class="engine-option__badge" id="badge-local" hidden>Active</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-cancel engine-local-btn" id="btn-use-local">Use In-Browser</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -41,99 +111,129 @@
     <div class="engine-banner" id="engine-banner" role="status" aria-live="polite">
       <span class="engine-banner__spinner" aria-hidden="true"></span>
       <div class="engine-banner__copy">
-        <strong id="engine-banner-title">Loading local voice engine…</strong>
-        <span id="engine-banner-detail">First visit downloads and caches the open-source INT8 model in your browser so future visits start quickly. Audio never leaves your device.</span>
+        <strong id="engine-banner-title">Loading voice engine…</strong>
+        <span id="engine-banner-detail">Audio stays on your device.</span>
       </div>
     </div>
 
     <!-- Main 2-Column Workspace -->
     <main class="workspace">
-      <!-- Left Column: Step 1 — Clone a Voice -->
+      <!-- Left Column: 1. Add a Voice -->
       <article class="card" aria-labelledby="step1-title">
         <header class="card__header">
           <div class="card__heading-group">
-            <span class="step-label">Step 1</span>
-            <h2 class="card__title" id="step1-title">Clone a Voice</h2>
+            <h2 class="card__title" id="step1-title">1. Add a Voice</h2>
           </div>
-          <span class="card__meta">10–15s clean sample</span>
+          <div class="cal-lang-toggle" role="group" aria-label="Script language">
+            <button type="button" class="cal-lang-btn is-active" data-cal-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="cal-lang-btn" data-cal-lang="bn" aria-pressed="false">বাংলা</button>
+          </div>
         </header>
 
-        <!-- Guided Calibration Card with Pill Tabs -->
-        <section class="calibration-card" aria-label="Guided calibration scripts">
-          <div class="calibration-card__top">
-            <div role="tablist" aria-label="Calibration tone presets" class="cal-tabs">
-              <button type="button" role="tab" id="tab-warm" aria-selected="true" aria-controls="panel-warm" tabindex="0" class="cal-tab is-active" data-prompt="warm">
-                Warm Appeal
-              </button>
-              <button type="button" role="tab" id="tab-urgent" aria-selected="false" aria-controls="panel-urgent" tabindex="-1" class="cal-tab" data-prompt="urgent">
-                Urgent Need
-              </button>
-              <button type="button" role="tab" id="tab-thanks" aria-selected="false" aria-controls="panel-thanks" tabindex="-1" class="cal-tab" data-prompt="thanks">
-                Thank You
-              </button>
+        <!-- Block A: Permission Clip (Gemini mode only) -->
+        <section class="capture-step" id="gemini-consent-block" hidden aria-label="Permission clip">
+          <div class="capture-step__head">
+            <div class="capture-step__title-group">
+              <span class="step-badge-num" aria-hidden="true">1</span>
+              <h3 class="capture-step__label">Permission clip</h3>
+              <span class="capture-step__hint">~5s</span>
             </div>
-            <button type="button" class="copy-btn" id="btn-copy-prompt" title="Copy calibration script">
+            <span class="step-pill-status" id="gemini-consent-status">Not recorded</span>
+          </div>
+
+          <div class="script-quote-wrap">
+            <blockquote class="consent-quote" id="consent-phrase-text">I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.</blockquote>
+            <button type="button" class="copy-btn copy-btn--xs" id="btn-copy-consent" title="Copy permission sentence">Copy</button>
+          </div>
+
+          <div class="capture-actions" id="consent-controls">
+            <button type="button" class="btn btn-capture" id="btn-record-consent">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="13" height="13" rx="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
               </svg>
-              <span>Copy</span>
+              <span>Record</span>
             </button>
-          </div>
-
-          <div role="tabpanel" id="panel-warm" aria-labelledby="tab-warm" class="cal-panel">
-            <p>“Every single contribution brings clean water closer to families who have walked miles for it today. When we come together with open hands, small gifts turn into lasting change. Thank you for standing beside our community when it matters most.”</p>
-          </div>
-          <div role="tabpanel" id="panel-urgent" aria-labelledby="tab-urgent" class="cal-panel" hidden>
-            <p>“Winter storms have displaced hundreds of families across the valley this week. Our mobile clinics need emergency medical supplies and warm blankets before Friday. Please give what you can tonight so no neighbor is left waiting.”</p>
-          </div>
-          <div role="tabpanel" id="panel-thanks" aria-labelledby="tab-thanks" class="cal-panel" hidden>
-            <p>“Because of your generosity last month, three neighborhood classrooms now have reliable electricity and books. Every meal served and every lesson taught carries your kindness forward. From all of us on the ground, thank you.”</p>
-          </div>
-
-          <div class="cal-hint">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-            <span id="calibration-hint-text">Read naturally for 10–15s in a quiet room</span>
+            <label class="btn btn-capture is-secondary" id="consent-dropzone" for="consent-file-upload" tabindex="0">
+              <input type="file" id="consent-file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" hidden />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>Upload</span>
+            </label>
           </div>
         </section>
 
-        <!-- Input Controls (Idle) -->
-        <div class="input-controls" id="input-controls">
-          <button type="button" class="capture-tile" id="btn-record" disabled>
-            <svg class="capture-tile__icon is-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              <line x1="12" y1="19" x2="12" y2="22" />
-            </svg>
-            <span class="capture-tile__label">Record in Browser</span>
-            <span class="capture-tile__sub">Use microphone</span>
-          </button>
+        <!-- Block B: Voice Sample (All modes) -->
+        <section class="capture-step" id="sample-block" aria-label="Voice sample">
+          <div class="capture-step__head">
+            <div class="capture-step__title-group">
+              <span class="step-badge-num" id="sample-step-num" hidden aria-hidden="true">2</span>
+              <h3 class="capture-step__label">Voice sample</h3>
+              <span class="capture-step__hint" id="step1-meta">10–25s</span>
+            </div>
+            <span class="step-pill-status" id="gemini-ref-status" hidden>Not recorded</span>
+          </div>
 
-          <label class="capture-tile is-dashed is-disabled" id="dropzone" for="file-upload" tabindex="0">
-            <input type="file" id="file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" hidden />
-            <svg class="capture-tile__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="12" y1="18" x2="12" y2="12" />
-              <polyline points="9 15 12 12 15 15" />
-            </svg>
-            <span class="capture-tile__label">Upload Audio Clip</span>
-            <span class="capture-tile__sub">WAV, MP3, M4A</span>
-          </label>
-        </div>
+          <div class="calibration-inline" id="calibration-card">
+            <div class="calibration-inline__top">
+              <div role="tablist" aria-label="Sample script presets" class="cal-tabs">
+                <button type="button" role="tab" id="tab-warm" aria-selected="true" aria-controls="panel-warm" tabindex="0" class="cal-tab is-active" data-prompt="warm">Warm</button>
+                <button type="button" role="tab" id="tab-urgent" aria-selected="false" aria-controls="panel-urgent" tabindex="-1" class="cal-tab" data-prompt="urgent">Urgent</button>
+                <button type="button" role="tab" id="tab-thanks" aria-selected="false" aria-controls="panel-thanks" tabindex="-1" class="cal-tab" data-prompt="thanks">Thanks</button>
+              </div>
+              <button type="button" class="copy-btn copy-btn--xs" id="btn-copy-prompt" title="Copy sample script">
+                <span>Copy</span>
+              </button>
+            </div>
 
-        <!-- Active Microphone Recording Panel -->
+            <div role="tabpanel" id="panel-warm" aria-labelledby="tab-warm" class="cal-panel">
+              <p>“Every single contribution brings clean water closer to families who have walked miles for it today. When we come together with open hands, small gifts turn into lasting change. Thank you for standing beside our community when it matters most.”</p>
+            </div>
+            <div role="tabpanel" id="panel-urgent" aria-labelledby="tab-urgent" class="cal-panel" hidden>
+              <p>“Winter storms have displaced hundreds of families across the valley this week. Our mobile clinics need emergency medical supplies and warm blankets before Friday. Please give what you can tonight so no neighbor is left waiting.”</p>
+            </div>
+            <div role="tabpanel" id="panel-thanks" aria-labelledby="tab-thanks" class="cal-panel" hidden>
+              <p>“Because of your generosity last month, three neighborhood classrooms now have reliable electricity and books. Every meal served and every lesson taught carries your kindness forward. From all of us on the ground, thank you.”</p>
+            </div>
+          </div>
+
+          <div class="capture-actions" id="input-controls">
+            <button type="button" class="btn btn-capture" id="btn-record" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+              <span>Record</span>
+            </button>
+            <label class="btn btn-capture is-secondary is-disabled" id="dropzone" for="file-upload" tabindex="0">
+              <input type="file" id="file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" hidden />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>Upload</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Shared Active Microphone Recording Panel -->
         <section class="recording-panel" id="recording-panel" hidden aria-live="polite">
           <div class="recording-panel__top">
             <div class="recording-panel__status">
               <span class="recording-dot" aria-hidden="true"></span>
-              <span>Listening to Microphone</span>
+              <span id="rec-status-label">Recording…</span>
             </div>
-            <span class="recording-panel__timer" id="rec-timer">00:00 / 00:20</span>
+            <span class="recording-panel__timer" id="rec-timer">00:00 / 00:15</span>
+          </div>
+
+          <div class="rec-prompt-box" id="rec-prompt-box" hidden>
+            <p class="rec-prompt-text" id="rec-prompt-text"></p>
           </div>
 
           <div class="live-meter" id="live-meter" aria-hidden="true"></div>
@@ -143,44 +243,50 @@
               <circle cx="12" cy="12" r="10" />
               <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" />
             </svg>
-            <span>Stop Recording</span>
+            <span id="btn-stop-record-label">Stop Recording</span>
           </button>
         </section>
 
-        <!-- Inline Clone Status -->
+        <!-- Save Replicated Voice Row (Gemini mode only) -->
+        <div class="gemini-save-row" id="gemini-save-row" hidden>
+          <label for="gemini-voice-name" class="sr-only">Name this voice</label>
+          <input type="text" id="gemini-voice-name" class="text-input" placeholder="Name this voice…" maxlength="40" />
+          <button type="button" class="btn btn-primary" id="btn-gemini-replicate" disabled>Save Voice</button>
+        </div>
+
+        <!-- Inline Status Feedback -->
         <div class="clone-feedback" id="clone-feedback" hidden>
           <div class="clone-feedback__row">
             <span class="clone-status" id="clone-status" role="status" aria-live="polite"></span>
-            <button type="button" class="copy-btn" id="btn-open-save" hidden>Save Voice</button>
+            <button type="button" class="copy-btn copy-btn--xs" id="btn-open-save" hidden>Save Voice</button>
           </div>
           <p class="clone-note" id="clone-note" hidden></p>
         </div>
 
-        <!-- Active & Saved Voices -->
+        <!-- Saved Voices List -->
         <section class="voices-section" aria-labelledby="voices-heading">
           <div class="voices-section__header">
-            <h3 class="section-title" id="voices-heading">Active &amp; Saved Voices</h3>
+            <h3 class="section-title" id="voices-heading">Voices</h3>
             <span class="voices-count" id="voices-count">0 voices</span>
           </div>
           <div class="voice-list" id="voice-list" role="list">
-            <div class="voice-list__empty" id="voice-list-loading">Loading available voices…</div>
+            <div class="voice-list__empty" id="voice-list-loading">Loading voices…</div>
           </div>
         </section>
       </article>
 
-      <!-- Right Column: Step 2 — Generate Voice-Over -->
+      <!-- Right Column: 2. Make Audio -->
       <article class="card" aria-labelledby="step2-title">
         <header class="card__header card__header--wrap">
           <div class="card__heading-group">
-            <span class="step-label">Step 2</span>
-            <h2 class="card__title" id="step2-title">Generate Voice-Over</h2>
+            <h2 class="card__title" id="step2-title">2. Make Audio</h2>
           </div>
 
           <div class="header-badges">
-            <span class="voice-chip" id="active-voice-chip" title="Currently selected voice">
+            <span class="voice-chip" id="active-voice-chip" title="Selected voice">
               Voice: <span id="active-voice-label">Alba</span>
             </span>
-            <label class="lang-select-wrap" aria-label="Language">
+            <label class="lang-select-wrap" id="lang-select-wrap" aria-label="Language">
               <select id="language-select" class="lang-select" disabled>
                 <option value="english_2026-04">EN</option>
                 <option value="spanish">ES</option>
@@ -192,27 +298,44 @@
           </div>
         </header>
 
-        <!-- Template Quick-Fill Chips -->
-        <div class="templates-row">
-          <span class="templates-row__label">Templates:</span>
-          <button type="button" data-template="appeal" class="tpl-chip is-selected">30s Appeal</button>
-          <button type="button" data-template="impact" class="tpl-chip">Impact Update</button>
-          <button type="button" data-template="cta" class="tpl-chip">Donation CTA</button>
-        </div>
-
-        <!-- Script Textarea with Live Word Count & Duration -->
+        <!-- Script Textarea First -->
         <div class="script-box">
-          <label for="text-input" class="sr-only">Fundraising voice-over script</label>
+          <label for="text-input" class="sr-only">Script</label>
           <textarea
             id="text-input"
             class="script-textarea"
             rows="8"
-            placeholder="Type or paste what you want your cloned voice to say…"
+            placeholder="Type what you want this voice to say…"
           >Right now, forty-two families in northern Sindh are waiting for a solar-powered water pump that will cut a three-hour daily walk down to five minutes. Your gift of twenty-five dollars funds clean drinking water for an entire household for a full year. Tap the link below to help us finish this well before Friday.</textarea>
           <div class="script-metrics" aria-live="polite">
             <span id="word-count">55 words</span>
             <span id="read-duration" class="script-metrics__strong">~24s</span>
           </div>
+        </div>
+
+        <!-- Compact Starter Templates -->
+        <div class="templates-row">
+          <span class="templates-row__label">Templates</span>
+          <button type="button" data-template="appeal" class="tpl-chip is-selected">Appeal</button>
+          <button type="button" data-template="impact" class="tpl-chip">Update</button>
+          <button type="button" data-template="cta" class="tpl-chip">CTA</button>
+          <button type="button" data-template="appeal_bn" class="tpl-chip">বাংলা</button>
+        </div>
+
+        <!-- Tone Controls (Gemini mode only) -->
+        <div class="style-row" id="style-row" hidden>
+          <div class="style-row__top">
+            <span class="style-row__label">Tone</span>
+            <div class="style-chips" role="group" aria-label="Speaking tone">
+              <button type="button" class="style-chip is-selected" data-style="Sincere, unscripted Bangladeshi-accented English, speaking from the heart to a friend, natural slight hesitations and gentle pauses, not polished or announcer-like">Natural</button>
+              <button type="button" class="style-chip" data-style="Warm, empathetic charity narrator, natural conversational pacing">Warm</button>
+              <button type="button" class="style-chip" data-style="Warm, heartfelt Bangladeshi Bengali charity narrator, natural emotional cadence, clear pacing">বাংলা</button>
+              <button type="button" class="style-chip" data-style="Urgent yet sincere humanitarian narrator, measured calm authority">Urgent</button>
+            </div>
+            <button type="button" class="style-custom-toggle" id="btn-toggle-custom-style" aria-expanded="false" aria-controls="style-input">Custom</button>
+          </div>
+          <label for="style-input" class="sr-only">Custom tone direction</label>
+          <input type="text" id="style-input" class="text-input text-input--sm" hidden value="Sincere, unscripted Bangladeshi-accented English, speaking from the heart to a friend, natural slight hesitations and gentle pauses, not polished or announcer-like" placeholder="Describe speaking tone…" maxlength="280" />
         </div>
 
         <!-- Primary CTA & Stop Button -->
@@ -221,7 +344,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
             </svg>
-            <span id="generate-label">Generate Voice-Over</span>
+            <span id="generate-label">Create Audio</span>
           </button>
 
           <button type="button" class="btn btn-stop" id="btn-stop" hidden>
@@ -233,21 +356,20 @@
         </div>
 
         <!-- Audio Output Deck -->
-        <article class="output-deck" aria-label="Audio output deck">
+        <article class="output-deck" aria-label="Audio output">
           <header class="output-deck__header">
             <div class="output-deck__title-group">
               <svg class="deck-icon" id="deck-status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <path d="m9 12 2 2 4-4" />
               </svg>
-              <h3 class="section-title">Audio Output Deck</h3>
+              <h3 class="section-title">Output</h3>
             </div>
             <span class="deck-format">WAV · 24kHz</span>
           </header>
 
-          <!-- Custom Waveform & Scrubber Player -->
           <div class="player-row">
-            <button type="button" class="play-btn" id="btn-play-output" aria-label="Play or pause generated voice-over" disabled>
+            <button type="button" class="play-btn" id="btn-play-output" aria-label="Play or pause audio" disabled>
               <svg id="play-output-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M8 5v14l11-7z" />
               </svg>
@@ -264,11 +386,10 @@
             <span class="player-time" id="player-time">00:00 / 00:00</span>
           </div>
 
-          <!-- Hidden backing audio element for playback & inspection -->
           <audio id="output-audio" preload="auto" hidden></audio>
 
           <footer class="output-deck__footer">
-            <span class="output-deck__note" id="output-note">Generate a script to preview and export</span>
+            <span class="output-deck__note" id="output-note">Your audio will appear here</span>
             <button type="button" class="btn btn-download" id="btn-download" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -289,22 +410,22 @@
           <rect x="3" y="11" width="18" height="11" rx="2" />
           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
         </svg>
-        <span>Runs 100% in your browser — voice clips never leave your device</span>
+        <span id="footer-privacy-text">Runs in your browser</span>
       </div>
       <div class="footer__meta">
-        <span>Powered by Kyutai Pocket TTS · Open Source</span>
+        <span id="footer-engine-text">Kyutai Pocket TTS</span>
         <a href="./NOTICE.txt">MIT Notices</a>
       </div>
     </footer>
   </div>
 
-  <!-- Save Cloned Voice Modal -->
+  <!-- Save Cloned Voice Modal (Local & Colab modes) -->
   <div class="modal-scrim" id="save-modal" role="dialog" aria-modal="true" aria-labelledby="save-voice-title" aria-describedby="save-voice-desc" hidden>
     <section class="modal">
       <header class="modal__header">
         <div>
-          <h2 class="modal__title" id="save-voice-title">Save Cloned Voice</h2>
-          <p class="modal__desc" id="save-voice-desc">Stored locally in your browser. Never uploaded.</p>
+          <h2 class="modal__title" id="save-voice-title">Save Voice</h2>
+          <p class="modal__desc" id="save-voice-desc">Stored locally in your browser.</p>
         </div>
         <button type="button" class="icon-btn" id="save-close" aria-label="Close dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -314,30 +435,66 @@
         </button>
       </header>
 
-      <!-- Recorded Sample Preview Bar -->
       <div class="preview-bar" id="modal-preview-bar">
         <div class="preview-bar__left">
-          <button type="button" class="play-btn play-btn--sm" id="btn-play-preview" aria-label="Preview recorded voice clip">
+          <button type="button" class="play-btn play-btn--sm" id="btn-play-preview" aria-label="Preview recorded clip">
             <svg id="play-preview-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M8 5v14l11-7z" />
             </svg>
           </button>
-          <span class="preview-bar__label" id="preview-bar-label">Recorded sample preview</span>
+          <span class="preview-bar__label" id="preview-bar-label">Sample preview</span>
         </div>
         <span class="preview-bar__duration" id="preview-bar-duration">00:00</span>
       </div>
       <audio id="ref-audio" preload="metadata" hidden></audio>
 
-      <!-- Voice Name Input -->
       <div class="modal__field">
-        <label for="save-voice-name" class="field-label">Voice Name</label>
-        <input type="text" id="save-voice-name" class="text-input" placeholder="e.g. Muhammad — Warm Appeal" maxlength="40" />
+        <label for="save-voice-name" class="field-label">Name</label>
+        <input type="text" id="save-voice-name" class="text-input" placeholder="e.g. Muhammad" maxlength="40" />
       </div>
 
       <footer class="modal__footer">
         <button type="button" class="btn btn-cancel" id="save-cancel">Cancel</button>
         <button type="button" class="btn btn-primary" id="save-confirm">Save Voice</button>
       </footer>
+    </section>
+  </div>
+
+  <!-- Access Code Gate Modal -->
+  <div class="modal-scrim" id="auth-gate-modal" role="dialog" aria-modal="true" aria-labelledby="auth-gate-title" aria-describedby="auth-gate-desc" hidden>
+    <section class="modal">
+      <div class="auth-gate__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+      </div>
+      <div>
+        <h2 class="modal__title" id="auth-gate-title">Enter Access Code</h2>
+        <p class="modal__desc" id="auth-gate-desc">Enter the studio code to continue.</p>
+      </div>
+
+      <p class="auth-gate__error" id="auth-gate-error" role="alert" hidden></p>
+
+      <form class="access-code-form" id="access-code-form" autocomplete="off">
+        <div class="access-code-field">
+          <label for="access-code-input" class="sr-only">Access code</label>
+          <input
+            type="password"
+            id="access-code-input"
+            class="text-input"
+            placeholder="Access code"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          />
+          <button type="button" class="copy-btn copy-btn--xs access-code-toggle" id="btn-toggle-code" aria-label="Show access code" aria-pressed="false">Show</button>
+        </div>
+        <button type="submit" class="btn btn-primary btn-unlock" id="btn-unlock">Unlock Studio</button>
+      </form>
+
+      <button type="button" class="auth-gate__alt" id="btn-auth-switch-local">Use In-Browser or Colab instead</button>
     </section>
   </div>
 
