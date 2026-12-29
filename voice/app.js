@@ -968,6 +968,14 @@ class VoiceStudio {
     }
   }
 
+  colabHeaders(url, extra = {}) {
+    const headers = { ...extra };
+    if (/\.pinggy(?:-free)?\.link\b/i.test(String(url || ""))) {
+      headers["X-Pinggy-No-Screen"] = "1";
+    }
+    return headers;
+  }
+
   async connectColab(url, { silentFallback = false } = {}) {
     const cleanUrl = normalizeUrl(url);
     this.updateStatus("Connecting Colab GPU…", "loading");
@@ -980,7 +988,10 @@ class VoiceStudio {
         this.setEngineOptionStatus("colab", `Checking tunnel (attempt ${attempt}/${maxAttempts})…`, "");
       }
       try {
-        const res = await fetch(`${cleanUrl}/health`, { signal: AbortSignal.timeout(8000) });
+        const res = await fetch(`${cleanUrl}/health`, {
+          headers: this.colabHeaders(cleanUrl),
+          signal: AbortSignal.timeout(8000),
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!data?.ok) throw new Error("Health check returned not ok");
@@ -1764,7 +1775,10 @@ class VoiceStudio {
   async loadColabVoices() {
     if (!this.colabUrl) return;
     try {
-      const res = await fetch(`${this.colabUrl}/voices`, { signal: AbortSignal.timeout(10000) });
+      const res = await fetch(`${this.colabUrl}/voices`, {
+        headers: this.colabHeaders(this.colabUrl),
+        signal: AbortSignal.timeout(10000),
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       this.colabVoices = Array.isArray(data.voices) ? data.voices : [];
@@ -1795,6 +1809,7 @@ class VoiceStudio {
 
       const res = await fetch(`${this.colabUrl}/voices`, {
         method: "POST",
+        headers: this.colabHeaders(this.colabUrl),
         body: form,
         signal: AbortSignal.timeout(120000),
       });
@@ -1826,6 +1841,7 @@ class VoiceStudio {
     try {
       const res = await fetch(`${this.colabUrl}/voices/${encodeURIComponent(id)}`, {
         method: "DELETE",
+        headers: this.colabHeaders(this.colabUrl),
         signal: AbortSignal.timeout(10000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2579,7 +2595,7 @@ class VoiceStudio {
     try {
       const res = await fetch(`${this.colabUrl}/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: this.colabHeaders(this.colabUrl, { "Content-Type": "application/json" }),
         body: JSON.stringify({
           text,
           voice_id: this.activeVoice,
