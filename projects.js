@@ -104,7 +104,7 @@ const FEATURED_SYSTEMS = [
     stack: ["VEX V5", "Holonomic X-Drive", "Intake & Flywheel", "Python", "CAD / DXF"],
     media: {
       type: "video",
-      src: "assets/x-drive-robot.webm",
+      src: "assets/x-drive-robot.webm?v=21",
       alt: "Workshop bench test of the Science Fair 2025 VEX V5 holonomic X-Drive robot showing spinning flywheels and omnidirectional chassis motion"
     },
     repoUrl: "https://github.com/HMAmmaar/Science-Fair-2025"
@@ -346,7 +346,7 @@ const REPOSITORY_INDEX = [
     url: "https://github.com/HMAmmaar/Science-Fair-2025",
     media: {
       type: "video",
-      src: "assets/x-drive-robot.webm"
+      src: "assets/x-drive-robot.webm?v=21"
     }
   }
 ];
