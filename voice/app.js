@@ -141,6 +141,85 @@ function base64ToBlob(base64, mimeType = "audio/wav") {
   return new Blob([bytes], { type: mimeType });
 }
 
+function parsePcmWav(arrayBuffer) {
+  if (!arrayBuffer || arrayBuffer.byteLength < 44) return null;
+  const view = new DataView(arrayBuffer);
+  const readFourCC = (off) =>
+    String.fromCharCode(
+      view.getUint8(off),
+      view.getUint8(off + 1),
+      view.getUint8(off + 2),
+      view.getUint8(off + 3)
+    );
+  if (readFourCC(0) !== "RIFF" || readFourCC(8) !== "WAVE") return null;
+
+  let fmt = null;
+  let dataOffset = -1;
+  let dataSize = 0;
+  let offset = 12;
+
+  while (offset + 8 <= view.byteLength) {
+    const id = readFourCC(offset);
+    const chunkSize = view.getUint32(offset + 4, true);
+    const bodyStart = offset + 8;
+    if (bodyStart > view.byteLength) break;
+
+    if (id === "fmt " && chunkSize >= 16 && bodyStart + 16 <= view.byteLength) {
+      fmt = {
+        audioFormat: view.getUint16(bodyStart, true),
+        numChannels: view.getUint16(bodyStart + 2, true),
+        sampleRate: view.getUint32(bodyStart + 4, true),
+        bitsPerSample: view.getUint16(bodyStart + 14, true),
+      };
+    } else if (id === "data") {
+      dataOffset = bodyStart;
+      dataSize = Math.min(chunkSize, view.byteLength - bodyStart);
+      if (fmt) break;
+    }
+
+    const padded = chunkSize + (chunkSize & 1);
+    if (padded <= 0 || bodyStart + padded <= offset) break;
+    offset = bodyStart + padded;
+  }
+
+  if (
+    !fmt ||
+    dataOffset < 0 ||
+    fmt.audioFormat !== 1 ||
+    fmt.bitsPerSample !== 16 ||
+    fmt.numChannels < 1 ||
+    fmt.sampleRate <= 0
+  ) {
+    return null;
+  }
+
+  const bytesPerFrame = fmt.numChannels * 2;
+  const frames = Math.floor(dataSize / bytesPerFrame);
+  if (frames <= 0) return null;
+
+  const samples = new Float32Array(frames);
+  if (fmt.numChannels === 1) {
+    for (let i = 0; i < frames; i++) {
+      samples[i] = view.getInt16(dataOffset + i * 2, true) / 32768;
+    }
+  } else {
+    for (let i = 0; i < frames; i++) {
+      let sum = 0;
+      const frameBase = dataOffset + i * bytesPerFrame;
+      for (let ch = 0; ch < fmt.numChannels; ch++) {
+        sum += view.getInt16(frameBase + ch * 2, true) / 32768;
+      }
+      samples[i] = sum / fmt.numChannels;
+    }
+  }
+
+  return {
+    samples,
+    sampleRate: fmt.sampleRate,
+    duration: frames / fmt.sampleRate,
+  };
+}
+
 class VoiceStudio {
   constructor() {
     // Engine state: "gemini" | "colab" | "local"
@@ -1408,15 +1487,18 @@ class VoiceStudio {
 
   // ── Audio Context & Shared WAV Encoding ──
 
-  async ensureAudioContext() {
+  async ensureAudioContext({ resume = true } = {}) {
     if (!this.audioContext) {
-      if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+      if (resume && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
         try {
           const silence = new Audio(
             "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRwLRAAAAAAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRwLRAAAAAAAAAAAAAAAAAAAA"
           );
           silence.volume = 0.01;
-          await silence.play().catch(() => {});
+          await Promise.race([
+            silence.play().catch(() => {}),
+            new Promise((r) => setTimeout(r, 300)),
+          ]);
           silence.pause();
           silence.remove();
         } catch {
@@ -1425,10 +1507,14 @@ class VoiceStudio {
       }
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.audioContext = new AudioCtx({
-        sampleRate: SAMPLE_RATE,
-        latencyHint: "interactive",
-      });
+      try {
+        this.audioContext = new AudioCtx({
+          sampleRate: SAMPLE_RATE,
+          latencyHint: "interactive",
+        });
+      } catch {
+        this.audioContext = new AudioCtx();
+      }
       this.player = new PCMPlayer(this.audioContext);
       this.player.addEventListener("audioEnded", () => {
         if (this.deferStreamEnd) {
@@ -1439,9 +1525,12 @@ class VoiceStudio {
       });
     }
 
-    if (this.audioContext.state === "suspended") {
+    if (resume && this.audioContext.state === "suspended") {
       try {
-        await this.audioContext.resume();
+        await Promise.race([
+          this.audioContext.resume().catch(() => {}),
+          new Promise((r) => setTimeout(r, 300)),
+        ]);
       } catch {
         // Autoplay policy may block live playback; exported WAV still works.
       }
@@ -1449,7 +1538,7 @@ class VoiceStudio {
   }
 
   async encodeBlobTo24kWav(blob, maxSeconds) {
-    await this.ensureAudioContext();
+    await this.ensureAudioContext({ resume: false });
     const arrayBuffer = await blob.arrayBuffer();
     const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer.slice(0));
 
@@ -2592,6 +2681,11 @@ class VoiceStudio {
 
   async generateViaColab(text) {
     this.activeAbortController = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      this.activeAbortController?.abort();
+    }, 95000);
     try {
       const res = await fetch(`${this.colabUrl}/generate`, {
         method: "POST",
@@ -2610,12 +2704,15 @@ class VoiceStudio {
       const wavBlob = await res.blob();
       await this.loadGeneratedWavBlob(wavBlob, this.colabInfo?.engine || "Colab GPU");
     } catch (err) {
-      if (err.name === "AbortError") {
+      if (timedOut) {
+        this.el.outputNote.textContent = "Generation timed out — please try again.";
+      } else if (err.name === "AbortError") {
         this.el.outputNote.textContent = "Generation stopped.";
       } else {
         this.el.outputNote.textContent = `Colab generation error: ${err.message}`;
       }
     } finally {
+      clearTimeout(timeoutId);
       this.activeAbortController = null;
       this.isGenerating = false;
       this.setBusyControls(false);
@@ -2625,6 +2722,11 @@ class VoiceStudio {
 
   async generateViaGemini(text) {
     this.activeAbortController = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      this.activeAbortController?.abort();
+    }, 95000);
     try {
       const authHeaders = await this.getGeminiAuthHeaders();
       const style = this.el.styleInput.value.trim();
@@ -2653,12 +2755,15 @@ class VoiceStudio {
         .then((d) => d?.quota && this.renderGeminiQuota(d.quota))
         .catch(() => {});
     } catch (err) {
-      if (err.name === "AbortError") {
+      if (timedOut) {
+        this.el.outputNote.textContent = "Generation timed out — please try again.";
+      } else if (err.name === "AbortError") {
         this.el.outputNote.textContent = "Generation stopped.";
       } else {
         this.el.outputNote.textContent = `Gemini generation error: ${err.message}`;
       }
     } finally {
+      clearTimeout(timeoutId);
       this.activeAbortController = null;
       this.isGenerating = false;
       this.setBusyControls(false);
@@ -2667,27 +2772,48 @@ class VoiceStudio {
   }
 
   async loadGeneratedWavBlob(wavBlob, notePrefix) {
-    await this.ensureAudioContext();
     const arrayBuffer = await wavBlob.arrayBuffer();
-    const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer.slice(0));
-    const samples = audioBuffer.getChannelData(0);
-    const peaks = this.computePeaks(samples, WAVE_BAR_COUNT);
-    this.buildWaveformBars(peaks);
+    let peaks = null;
+    let duration = 0;
 
-    this.lastAudioDuration = audioBuffer.duration;
+    const parsed = parsePcmWav(arrayBuffer);
+    if (parsed) {
+      peaks = this.computePeaks(parsed.samples, WAVE_BAR_COUNT);
+      duration = parsed.duration;
+    } else {
+      try {
+        await this.ensureAudioContext({ resume: false });
+        const audioBuffer = await Promise.race([
+          this.audioContext.decodeAudioData(arrayBuffer.slice(0)),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("decode timeout")), 5000)),
+        ]);
+        peaks = this.computePeaks(audioBuffer.getChannelData(0), WAVE_BAR_COUNT);
+        duration = audioBuffer.duration;
+      } catch {
+        peaks = new Array(WAVE_BAR_COUNT).fill(0.35);
+        duration = 0;
+      }
+    }
+
+    this.buildWaveformBars(peaks);
+    this.lastAudioDuration = duration;
     if (this.lastAudioUrl) URL.revokeObjectURL(this.lastAudioUrl);
     this.lastAudioUrl = URL.createObjectURL(wavBlob);
 
     this.el.waveformCanvas.hidden = true;
     this.el.waveformBars.hidden = false;
     this.el.outputAudio.src = this.lastAudioUrl;
+    this.el.outputAudio.load();
     this.el.btnPlayOutput.disabled = false;
     this.el.btnDownload.disabled = false;
     this.el.deckStatusIcon.classList.add("is-ready");
     this.el.playerTime.textContent = `00:00 / ${formatTimecode(this.lastAudioDuration)}`;
     this.el.scrubberFill.style.width = "0%";
     const elapsedSec = ((performance.now() - this.generationStartTime) / 1000).toFixed(1);
-    this.el.outputNote.textContent = `Ready · ${notePrefix} (${this.lastAudioDuration.toFixed(1)}s audio in ${elapsedSec}s)`;
+    this.el.outputNote.textContent =
+      duration > 0
+        ? `Ready · ${notePrefix} (${duration.toFixed(1)}s audio in ${elapsedSec}s)`
+        : `Ready · ${notePrefix} (in ${elapsedSec}s)`;
   }
 
   stop() {
@@ -2702,6 +2828,8 @@ class VoiceStudio {
       this.player?.reset();
       this.buildDownloadBlob();
     }
+    this.el.btnStop.hidden = true;
+    this.el.outputNote.textContent = "Generation stopped.";
     this.el.waveformCanvas.hidden = true;
     this.el.waveformBars.hidden = false;
     this.setBusyControls(false);
