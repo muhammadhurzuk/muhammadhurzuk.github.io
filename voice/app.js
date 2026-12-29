@@ -39,9 +39,31 @@ const SCRIPT_TEMPLATES = {
     "আজকের প্রতিটি ছোট দান পরিষ্কার পানির ব্যবস্থা আমাদের গ্রামের পরিবারগুলোর আরও কাছাকাছি নিয়ে আসছে। আপনার সামান্য সহায়তায় একটি পরিবার সারা বছর নিরাপদ পানীয় জল পাবে। অনুগ্রহ করে নিচের লিঙ্কে ট্যাপ করে আমাদের পাশে দাঁড়ান।",
 };
 
+const DEFAULT_TONE_STYLE =
+  "Natural, unscripted conversational delivery matching the speaker's authentic voice and rhythm, sincere with gentle pauses";
+
 const CONSENT_PHRASES = {
   en: "I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.",
   bn: "আমি এই ভয়েসের মালিক এবং আমি একটি সিন্থেটিক ভয়েস মডেল তৈরি করতে এই ভয়েস ব্যবহার করে Google-এর সাথে সম্মতি দিচ্ছি।",
+  ar: "أنا مالك هذا الصوت وأوافق على أن تستخدم Google هذا الصوت لإنشاء نموذج صوتي اصطناعي.",
+  hi: "मैं इस आवाज का मालिक हूं और मैं सिंथेटिक आवाज मॉडल बनाने के लिए Google को इस आवाज का उपयोग करने की सहमति देता हूं",
+  ta: "நான் இந்த குரலின் உரிமையாளர் மற்றும் செயற்கை குரல் மாதிரியை உருவாக்க இந்த குரலை பயன்படுத்த குகல்க்கு நான் ஒப்புக்கொள்கிறேன்.",
+  te: "నేను ఈ వాయిస్ యజమానిని మరియు సింథటిక్ వాయిస్ మోడల్ను రూపొందించడానికి ఈ వాయిస్ను ఉపయోగించడానికి Googleకి నేను సమ్మతిస్తున్నాను.",
+  kn: "ನಾನು ಈ ಧ್ವನಿಯ ಮಾಲೀಕನಾಗಿದ್ದು, ಸಂಶ್ಲೇಷಿತ ಧ್ವನಿ ಮಾದರಿಯನ್ನು ರಚಿಸಲು ಈ ಧ್ವನಿಯನ್ನು ಬಳಸಲು Google ಗೆ ನಾನು ಸಮ್ಮತಿಸುತ್ತೇನೆ.",
+  ml: "ഈ ശബ്ദത്തിന്റെ ഉടമ ഞാനാണ്, ഒരു സിന്തറ്റിക് വോയ്സ് മോഡൽ സൃഷ്ടിക്കാൻ ഈ ശബ്ദം ഉപയോഗിക്കുന്നതിന് ഞാൻ Google-ന് സമ്മതം നൽകുന്നു.",
+  es: "Soy el propietario de esta voz y doy mi consentimiento para que Google la utilice para crear un modelo de voz sintética.",
+  fr: "Je suis le propriétaire de cette voix et j'autorise Google à utiliser cette voix pour créer un modèle de voix synthétique.",
+  pt: "Eu sou o proprietário desta voz e autorizo o Google a usá-la para criar um modelo de voz sintética.",
+  it: "Sono il proprietario di questa voce e acconsento che Google la utilizzi per creare un modello di voce sintetica.",
+  nl: "Ik ben de eigenaar van deze stem en ik geef Google toestemming om deze stem te gebruiken om een synthetisch stemmodel te maken.",
+  pl: "Jestem właścicielem tego głosu i wyrażam zgodę na wykorzystanie go przez Google w celu utworzenia syntetycznego modelu głosu.",
+  ru: "Я являюсь владельцем этого голоса и даю согласие Google на использование этого голоса для создания модели синтетического голоса.",
+  tr: "Bu sesin sahibi benim ve Google'ın bu sesi kullanarak sentetik bir ses modeli oluşturmasına izin veriyorum.",
+  id: "Saya pemilik suara ini dan saya menyetujui Google menggunakan suara ini untuk membuat model suara sintetis.",
+  vi: "Tôi là chủ sở hữu giọng nói này và tôi đồng ý cho Google sử dụng giọng nói này để tạo mô hình giọng nói tổng hợp.",
+  ja: "私はこの音声の所有者であり、Googleがこの音声を使用して音声合成モデルを作成することを承認します。",
+  ko: "나는 이 음성의 소유자이며 구글이 이 음성을 사용하여 음성 합성 모델을 생성할 것을 허용합니다.",
+  zh: "我是此声音的所有者，并授权 Google 使用此声音创建语音合成模型",
 };
 
 const CALIBRATION_TAB_LABELS = {
@@ -110,6 +132,15 @@ async function blobToBase64(blob) {
   return btoa(parts.join(""));
 }
 
+function base64ToBlob(base64, mimeType = "audio/wav") {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
+}
+
 class VoiceStudio {
   constructor() {
     // Engine state: "gemini" | "colab" | "local"
@@ -132,8 +163,16 @@ class VoiceStudio {
     // Gemini 3.8 Flash TTS state
     this.geminiUrl = "";
     this.geminiInfo = null;
+    this.geminiCreateMode = "clone"; // "clone" | "design"
     this.geminiReplicatedVoices = [];
+    this.geminiDesignedVoices = [];
     this.geminiPrebuiltVoices = [];
+    this.geminiPrebuiltNextToken = "";
+    this.voiceFilterQuery = "";
+    this.voiceFilterLang = "";
+    this.voiceFilterGender = "";
+    this.voiceSearchTimer = null;
+    this.isLoadingPrebuilt = false;
     this.geminiRefWavBlob = null;
     this.geminiRefDuration = 0;
     this.geminiConsentWavBlob = null;
@@ -141,6 +180,8 @@ class VoiceStudio {
     this.geminiAuthRequired = false;
     this.geminiQuota = null;
     this.accessCode = localStorage.getItem(ACCESS_CODE_STORAGE_KEY) || "";
+    this.selectedToneStyle = DEFAULT_TONE_STYLE;
+    this.customStyleEdited = false;
 
     // Recording & live mic meter
     this.calLang = "en";
@@ -219,7 +260,13 @@ class VoiceStudio {
       engineBannerTitle: document.getElementById("engine-banner-title"),
       engineBannerDetail: document.getElementById("engine-banner-detail"),
 
+      geminiCreateTabs: document.getElementById("gemini-create-tabs"),
+      tabModeClone: document.getElementById("tab-mode-clone"),
+      tabModeDesign: document.getElementById("tab-mode-design"),
+      sampleLangToggleFallback: document.getElementById("sample-lang-toggle-fallback"),
+
       geminiConsentBlock: document.getElementById("gemini-consent-block"),
+      consentLangSelect: document.getElementById("consent-lang-select"),
       consentControls: document.getElementById("consent-controls"),
       consentDropzone: document.getElementById("consent-dropzone"),
       btnCopyConsent: document.getElementById("btn-copy-consent"),
@@ -228,6 +275,7 @@ class VoiceStudio {
       consentFileUpload: document.getElementById("consent-file-upload"),
       geminiConsentStatus: document.getElementById("gemini-consent-status"),
 
+      sampleBlock: document.getElementById("sample-block"),
       sampleStepNum: document.getElementById("sample-step-num"),
       step1Meta: document.getElementById("step1-meta"),
       geminiRefStatus: document.getElementById("gemini-ref-status"),
@@ -250,6 +298,13 @@ class VoiceStudio {
       geminiVoiceName: document.getElementById("gemini-voice-name"),
       btnGeminiReplicate: document.getElementById("btn-gemini-replicate"),
 
+      geminiDesignPanel: document.getElementById("gemini-design-panel"),
+      designVoicePrompt: document.getElementById("design-voice-prompt"),
+      designGenderSelect: document.getElementById("design-gender-select"),
+      designRemixSelect: document.getElementById("design-remix-select"),
+      designVoiceName: document.getElementById("design-voice-name"),
+      btnGeminiDesign: document.getElementById("btn-gemini-design"),
+
       cloneFeedback: document.getElementById("clone-feedback"),
       cloneStatus: document.getElementById("clone-status"),
       cloneNote: document.getElementById("clone-note"),
@@ -257,6 +312,13 @@ class VoiceStudio {
 
       voiceList: document.getElementById("voice-list"),
       voicesCount: document.getElementById("voices-count"),
+      prebuiltVoicesDetails: document.getElementById("prebuilt-voices-details"),
+      prebuiltVoicesSummary: document.getElementById("prebuilt-voices-summary"),
+      voiceSearch: document.getElementById("voice-search"),
+      voiceLangFilter: document.getElementById("voice-lang-filter"),
+      voiceGenderFilter: document.getElementById("voice-gender-filter"),
+      prebuiltVoiceList: document.getElementById("prebuilt-voice-list"),
+      btnLoadMoreVoices: document.getElementById("btn-load-more-voices"),
 
       activeVoiceChip: document.getElementById("active-voice-chip"),
       activeVoiceLabel: document.getElementById("active-voice-label"),
@@ -264,6 +326,7 @@ class VoiceStudio {
       langSelect: document.getElementById("language-select"),
 
       styleRow: document.getElementById("style-row"),
+      accentSelect: document.getElementById("accent-select"),
       btnToggleCustomStyle: document.getElementById("btn-toggle-custom-style"),
       styleInput: document.getElementById("style-input"),
 
@@ -411,7 +474,9 @@ class VoiceStudio {
       this.geminiInfo = null;
       this.geminiAuthRequired = false;
       this.geminiReplicatedVoices = [];
+      this.geminiDesignedVoices = [];
       this.geminiPrebuiltVoices = [];
+      this.geminiPrebuiltNextToken = "";
       this.el.geminiQuotaLine.hidden = true;
       this.el.geminiAuthBar.hidden = true;
       this.el.authGateModal.hidden = true;
@@ -464,11 +529,20 @@ class VoiceStudio {
       });
     });
 
-    // Calibration language toggle (EN / বাংলা)
-    document.querySelectorAll(".cal-lang-btn").forEach((btn) => {
+    // Calibration language toggle (EN / বাংলা — non-Gemini fallback)
+    this.el.sampleLangToggleFallback?.querySelectorAll(".cal-lang-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         this.setCalibrationLanguage(btn.dataset.calLang === "bn" ? "bn" : "en");
       });
+    });
+
+    // Gemini Clone / Design mode tabs
+    this.el.tabModeClone?.addEventListener("click", () => this.setGeminiCreateMode("clone"));
+    this.el.tabModeDesign?.addEventListener("click", () => this.setGeminiCreateMode("design"));
+
+    // 21-language Gemini consent selector
+    this.el.consentLangSelect?.addEventListener("change", () => {
+      this.setCalibrationLanguage(this.el.consentLangSelect.value);
     });
 
     this.el.btnCopyPrompt.addEventListener("click", async () => {
@@ -538,6 +612,40 @@ class VoiceStudio {
     });
     this.el.btnGeminiReplicate.addEventListener("click", () => this.createGeminiReplicatedVoice());
 
+    // Voice Design panel quick chips & create button
+    this.el.geminiDesignPanel?.querySelectorAll(".design-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        this.el.geminiDesignPanel.querySelectorAll(".design-chip").forEach((c) => {
+          c.classList.toggle("is-selected", c === chip);
+        });
+        this.el.designVoicePrompt.value = chip.dataset.prompt || "";
+        if (!this.el.designVoiceName.value.trim()) {
+          this.el.designVoiceName.value = chip.textContent.trim();
+        }
+      });
+    });
+    this.el.btnGeminiDesign?.addEventListener("click", () => this.createGeminiDesignedVoice());
+
+    // Searchable 2,150+ Studio Voice Library filters (stable DOM)
+    this.el.voiceSearch?.addEventListener("input", () => {
+      this.voiceFilterQuery = this.el.voiceSearch.value.trim();
+      clearTimeout(this.voiceSearchTimer);
+      this.voiceSearchTimer = setTimeout(() => {
+        this.fetchPrebuiltVoices({ append: false });
+      }, 280);
+    });
+    this.el.voiceLangFilter?.addEventListener("change", () => {
+      this.voiceFilterLang = this.el.voiceLangFilter.value;
+      this.fetchPrebuiltVoices({ append: false });
+    });
+    this.el.voiceGenderFilter?.addEventListener("change", () => {
+      this.voiceFilterGender = this.el.voiceGenderFilter.value;
+      this.fetchPrebuiltVoices({ append: false });
+    });
+    this.el.btnLoadMoreVoices?.addEventListener("click", () => {
+      this.fetchPrebuiltVoices({ append: true });
+    });
+
     // Record & upload (Voice sample)
     this.el.btnRecord.addEventListener("click", () => this.startRecording("reference"));
     this.el.btnStopRecord.addEventListener("click", () => this.stopRecording());
@@ -587,12 +695,27 @@ class VoiceStudio {
       this.worker.postMessage({ type: "set_language", data: { language: this.el.langSelect.value } });
     });
 
-    // Style preset chips & custom toggle (Gemini mode)
-    document.querySelectorAll(".style-chip").forEach((chip) => {
+    // Style preset chips, Accent dropdown & custom toggle (Gemini mode)
+    this.el.styleRow?.querySelectorAll(".style-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
-        document.querySelectorAll(".style-chip").forEach((c) => c.classList.toggle("is-selected", c === chip));
-        this.el.styleInput.value = chip.dataset.style || "";
+        this.el.styleRow.querySelectorAll(".style-chip").forEach((c) => {
+          c.classList.toggle("is-selected", c === chip);
+        });
+        this.selectedToneStyle = chip.dataset.style || "";
+        this.syncComposedStyle();
       });
+    });
+    this.el.accentSelect?.addEventListener("change", () => {
+      if (this.el.accentSelect.value === "__custom__") {
+        this.el.styleInput.hidden = false;
+        this.el.btnToggleCustomStyle.setAttribute("aria-expanded", "true");
+        this.el.styleInput.focus();
+      } else {
+        this.syncComposedStyle();
+      }
+    });
+    this.el.styleInput?.addEventListener("input", () => {
+      this.customStyleEdited = true;
     });
     this.el.btnToggleCustomStyle.addEventListener("click", () => {
       const willShow = this.el.styleInput.hidden;
@@ -736,14 +859,25 @@ class VoiceStudio {
     this.el.btnColabDisconnect.hidden = m !== "colab";
     this.el.btnGeminiDisconnect.hidden = m !== "gemini";
 
-    this.el.geminiConsentBlock.hidden = m !== "gemini";
-    this.el.geminiSaveRow.hidden = m !== "gemini";
-    this.el.sampleStepNum.hidden = m !== "gemini";
-    this.el.geminiRefStatus.hidden = m !== "gemini";
+    this.el.geminiCreateTabs.hidden = m !== "gemini";
+    this.el.sampleLangToggleFallback.hidden = m === "gemini";
+    this.el.prebuiltVoicesDetails.hidden = m !== "gemini";
     this.el.styleRow.hidden = m !== "gemini";
     this.el.langSelectWrap.hidden = m === "gemini";
 
-    if (m === "colab") {
+    if (m === "gemini") {
+      this.setGeminiCreateMode(this.geminiCreateMode || "clone");
+      this.el.step1Meta.textContent = "10–25s";
+      this.el.footerPrivacyText.textContent = "API key stays server-side";
+      this.el.footerEngineText.textContent = "Gemini 3.8 Flash TTS";
+      this.el.saveVoiceDesc.textContent = "Stored locally in your browser.";
+    } else if (m === "colab") {
+      this.el.geminiConsentBlock.hidden = true;
+      this.el.geminiSaveRow.hidden = true;
+      this.el.geminiDesignPanel.hidden = true;
+      this.el.sampleBlock.hidden = false;
+      this.el.sampleStepNum.hidden = true;
+      this.el.geminiRefStatus.hidden = true;
       this.el.step1Meta.textContent = "10–25s";
       this.el.footerPrivacyText.textContent = this.colabInfo?.drive_saved
         ? "Voices saved in your Drive"
@@ -752,12 +886,13 @@ class VoiceStudio {
       this.el.saveVoiceDesc.textContent = this.colabInfo?.drive_saved
         ? "Saved to your Google Drive."
         : "Saved for this Colab session.";
-    } else if (m === "gemini") {
-      this.el.step1Meta.textContent = "10–25s";
-      this.el.footerPrivacyText.textContent = "API key stays server-side";
-      this.el.footerEngineText.textContent = "Gemini 3.8 Flash TTS";
-      this.el.saveVoiceDesc.textContent = "Stored locally in your browser.";
     } else {
+      this.el.geminiConsentBlock.hidden = true;
+      this.el.geminiSaveRow.hidden = true;
+      this.el.geminiDesignPanel.hidden = true;
+      this.el.sampleBlock.hidden = false;
+      this.el.sampleStepNum.hidden = true;
+      this.el.geminiRefStatus.hidden = true;
       this.el.step1Meta.textContent = "10–15s";
       this.el.footerPrivacyText.textContent = "Runs in your browser";
       this.el.footerEngineText.textContent = "Kyutai Pocket TTS";
@@ -765,13 +900,50 @@ class VoiceStudio {
     }
   }
 
+  setGeminiCreateMode(mode) {
+    this.geminiCreateMode = mode === "design" ? "design" : "clone";
+    const isDesign = this.geminiCreateMode === "design";
+    this.el.tabModeClone?.classList.toggle("is-active", !isDesign);
+    this.el.tabModeClone?.setAttribute("aria-selected", String(!isDesign));
+    this.el.tabModeDesign?.classList.toggle("is-active", isDesign);
+    this.el.tabModeDesign?.setAttribute("aria-selected", String(isDesign));
+
+    if (this.engineMode !== "gemini") return;
+    this.el.geminiConsentBlock.hidden = isDesign;
+    this.el.sampleBlock.hidden = isDesign;
+    this.el.sampleStepNum.hidden = isDesign;
+    this.el.geminiRefStatus.hidden = isDesign;
+    this.el.geminiSaveRow.hidden = isDesign;
+    this.el.geminiDesignPanel.hidden = !isDesign;
+    if (isDesign) {
+      this.el.recordingPanel.hidden = true;
+      this.populateRemixDropdown();
+    }
+  }
+
+  syncComposedStyle() {
+    const accent = this.el.accentSelect?.value || "";
+    if (accent === "__custom__") return;
+    const tone = this.selectedToneStyle || DEFAULT_TONE_STYLE;
+    this.el.styleInput.value = accent
+      ? `Speak with a natural ${accent} accent. ${tone}`
+      : tone;
+    this.customStyleEdited = false;
+  }
+
   setCalibrationLanguage(lang) {
-    this.calLang = lang === "bn" ? "bn" : "en";
-    document.querySelectorAll(".cal-lang-btn").forEach((btn) => {
+    const consentLang = CONSENT_PHRASES[lang] ? lang : "en";
+    this.consentLang = consentLang;
+    this.calLang = consentLang === "bn" ? "bn" : "en";
+
+    this.el.sampleLangToggleFallback?.querySelectorAll(".cal-lang-btn").forEach((btn) => {
       const active = btn.dataset.calLang === this.calLang;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
+    if (this.el.consentLangSelect && this.el.consentLangSelect.value !== consentLang) {
+      this.el.consentLangSelect.value = consentLang;
+    }
 
     const labels = CALIBRATION_TAB_LABELS[this.calLang];
     const scripts = CALIBRATION_SCRIPTS[this.calLang];
@@ -790,7 +962,9 @@ class VoiceStudio {
     if (pThanks) pThanks.textContent = `“${scripts.thanks}”`;
 
     if (this.el.consentPhraseText) {
-      this.el.consentPhraseText.textContent = CONSENT_PHRASES[this.calLang];
+      this.el.consentPhraseText.textContent = CONSENT_PHRASES[consentLang];
+      this.el.consentPhraseText.setAttribute("dir", consentLang === "ar" ? "rtl" : "ltr");
+      this.el.consentPhraseText.setAttribute("lang", consentLang);
     }
   }
 
@@ -881,7 +1055,9 @@ class VoiceStudio {
         } else {
           this.el.geminiAuthBar.hidden = true;
           this.geminiReplicatedVoices = [];
+          this.geminiDesignedVoices = [];
           this.geminiPrebuiltVoices = [];
+          this.geminiPrebuiltNextToken = "";
           this.renderVoiceList();
           this.setEngineOptionStatus("gemini", "Connected · code required", "ready");
           this.showAuthGate();
@@ -946,7 +1122,9 @@ class VoiceStudio {
     localStorage.removeItem(ACCESS_CODE_STORAGE_KEY);
     this.el.geminiAuthBar.hidden = true;
     this.geminiReplicatedVoices = [];
+    this.geminiDesignedVoices = [];
     this.geminiPrebuiltVoices = [];
+    this.geminiPrebuiltNextToken = "";
     this.renderVoiceList();
     this.setEngineOptionStatus("gemini", "Locked · code required", "");
     this.showAuthGate(message);
@@ -1015,7 +1193,9 @@ class VoiceStudio {
     this.el.geminiAuthBar.hidden = true;
     this.el.accessCodeInput.value = "";
     this.geminiReplicatedVoices = [];
+    this.geminiDesignedVoices = [];
     this.geminiPrebuiltVoices = [];
+    this.geminiPrebuiltNextToken = "";
     this.renderVoiceList();
     this.setEngineOptionStatus("gemini", "Locked · code required", "");
     this.toggleEnginePopover(false);
@@ -1268,14 +1448,17 @@ class VoiceStudio {
 
   configureRecordingPromptUI() {
     if (this.recordingTarget === "consent") {
+      const lang = this.consentLang || "en";
       this.el.recStatusLabel.textContent = "Recording permission…";
       this.el.recPromptBox.hidden = false;
-      this.el.recPromptText.textContent = CONSENT_PHRASES[this.calLang];
+      this.el.recPromptText.textContent = CONSENT_PHRASES[lang] || CONSENT_PHRASES.en;
+      this.el.recPromptText.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
       this.el.btnStopRecordLabel.textContent = "Stop Recording";
     } else {
       this.el.recStatusLabel.textContent = "Recording voice sample…";
       this.el.recPromptBox.hidden = false;
       this.el.recPromptText.textContent = this.getActiveCalibrationScript();
+      this.el.recPromptText.setAttribute("dir", "ltr");
       this.el.btnStopRecordLabel.textContent = "Stop Recording";
     }
   }
@@ -1624,10 +1807,15 @@ class VoiceStudio {
   // ── Gemini 3.8 Flash TTS Voices API ──
 
   async loadGeminiVoices() {
-    if (!this.geminiUrl) return;
+    if (!this.geminiUrl) return false;
     try {
       const authHeaders = await this.getGeminiAuthHeaders();
-      const res = await fetch(`${this.geminiUrl}/api/gemini/voices`, {
+      const params = new URLSearchParams({ page_size: "24" });
+      if (this.voiceFilterQuery) params.set("search", this.voiceFilterQuery);
+      if (this.voiceFilterLang) params.set("language_code", this.voiceFilterLang);
+      if (this.voiceFilterGender) params.set("gender", this.voiceFilterGender);
+
+      const res = await fetch(`${this.geminiUrl}/api/gemini/voices?${params.toString()}`, {
         headers: authHeaders,
         signal: AbortSignal.timeout(15000),
       });
@@ -1640,12 +1828,26 @@ class VoiceStudio {
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
       this.geminiReplicatedVoices = Array.isArray(data.replicated) ? data.replicated : [];
+      this.geminiDesignedVoices = Array.isArray(data.designed) ? data.designed : [];
       this.geminiPrebuiltVoices = Array.isArray(data.prebuilt) ? data.prebuilt : [];
+      this.geminiPrebuiltNextToken = data.nextPageToken || "";
 
-      const all = [...this.geminiReplicatedVoices, ...this.geminiPrebuiltVoices];
+      const all = [
+        ...this.geminiReplicatedVoices,
+        ...this.geminiDesignedVoices,
+        ...this.geminiPrebuiltVoices,
+      ];
       if (!all.some((v) => v.id === this.activeVoice)) {
         this.activeVoice = all[0]?.id || "Kore";
       }
+      if (
+        this.geminiReplicatedVoices.length === 0 &&
+        this.geminiDesignedVoices.length === 0 &&
+        this.el.prebuiltVoicesDetails
+      ) {
+        this.el.prebuiltVoicesDetails.open = true;
+      }
+      this.populateRemixDropdown();
       this.renderVoiceList();
       this.updateActiveVoiceChip();
       this.syncButtons();
@@ -1653,6 +1855,181 @@ class VoiceStudio {
     } catch (err) {
       this.setCloneStatus(`Could not load Gemini voices: ${err.message}`, "error");
       return false;
+    }
+  }
+
+  async fetchPrebuiltVoices({ append = false } = {}) {
+    if (!this.geminiUrl || this.engineMode !== "gemini" || this.isLoadingPrebuilt) return;
+    this.isLoadingPrebuilt = true;
+    if (this.el.btnLoadMoreVoices) {
+      this.el.btnLoadMoreVoices.disabled = true;
+      this.el.btnLoadMoreVoices.textContent = "Loading…";
+    }
+    if (!append && this.el.prebuiltVoiceList) {
+      this.el.prebuiltVoiceList.innerHTML = `<div class="voice-list__empty">Searching voices…</div>`;
+    }
+
+    try {
+      const authHeaders = await this.getGeminiAuthHeaders();
+      const params = new URLSearchParams({
+        prebuiltOnly: "1",
+        page_size: "24",
+      });
+      if (this.voiceFilterQuery) params.set("search", this.voiceFilterQuery);
+      if (this.voiceFilterLang) params.set("language_code", this.voiceFilterLang);
+      if (this.voiceFilterGender) params.set("gender", this.voiceFilterGender);
+      if (append && this.geminiPrebuiltNextToken) params.set("page_token", this.geminiPrebuiltNextToken);
+
+      const res = await fetch(`${this.geminiUrl}/api/gemini/voices?${params.toString()}`, {
+        headers: authHeaders,
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.quota) this.renderGeminiQuota(data.quota);
+      if (res.status === 401 || data.code === "AUTH_REQUIRED" || data.code === "INVALID_CODE") {
+        this.handleGeminiAuthFailure(data.error || "Please enter the access code.");
+        return;
+      }
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+      const incoming = Array.isArray(data.prebuilt) ? data.prebuilt : [];
+      if (append) {
+        const seen = new Set(this.geminiPrebuiltVoices.map((v) => v.id));
+        for (const v of incoming) {
+          if (!seen.has(v.id)) this.geminiPrebuiltVoices.push(v);
+        }
+      } else {
+        this.geminiPrebuiltVoices = incoming;
+      }
+      this.geminiPrebuiltNextToken = data.nextPageToken || "";
+      this.populateRemixDropdown();
+      this.renderPrebuiltVoiceList();
+      this.updateActiveVoiceChip();
+    } catch (err) {
+      if (this.el.prebuiltVoiceList) {
+        this.el.prebuiltVoiceList.innerHTML = "";
+        const empty = document.createElement("div");
+        empty.className = "voice-list__empty";
+        empty.textContent = `Could not load studio voices: ${err.message}`;
+        this.el.prebuiltVoiceList.appendChild(empty);
+      }
+    } finally {
+      this.isLoadingPrebuilt = false;
+      if (this.el.btnLoadMoreVoices) {
+        this.el.btnLoadMoreVoices.disabled = false;
+        this.el.btnLoadMoreVoices.textContent = "Load more voices";
+      }
+    }
+  }
+
+  populateRemixDropdown() {
+    const sel = this.el.designRemixSelect;
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = "";
+    const noneOpt = document.createElement("option");
+    noneOpt.value = "";
+    noneOpt.textContent = "Brand new voice";
+    sel.appendChild(noneOpt);
+
+    const addGroup = (label, voices) => {
+      if (!voices.length) return;
+      const group = document.createElement("optgroup");
+      group.label = label;
+      for (const v of voices) {
+        const opt = document.createElement("option");
+        opt.value = v.id;
+        const suffix = v.accent ? ` (${v.accent})` : "";
+        opt.textContent = `Remix: ${v.display_name || v.id}${suffix}`;
+        group.appendChild(opt);
+      }
+      sel.appendChild(group);
+    };
+
+    addGroup("Your saved voices", [...this.geminiReplicatedVoices, ...this.geminiDesignedVoices]);
+    addGroup("Loaded studio voices", this.geminiPrebuiltVoices.slice(0, 24));
+    if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
+      sel.value = prev;
+    }
+  }
+
+  async createGeminiDesignedVoice() {
+    if (!this.geminiUrl) return;
+    const prompt = this.el.designVoicePrompt.value.trim();
+    if (prompt.length < 6) {
+      this.setCloneStatus("Describe the voice and accent in a few words first.", "error");
+      this.el.designVoicePrompt.focus();
+      return;
+    }
+    const displayName = this.el.designVoiceName.value.trim() || "Designed Voice";
+    const gender = this.el.designGenderSelect.value;
+    const baseVoice = this.el.designRemixSelect.value;
+
+    this.isEncoding = true;
+    this.setBusyControls(true);
+    if (this.el.btnGeminiDesign) {
+      this.el.btnGeminiDesign.disabled = true;
+      this.el.btnGeminiDesign.textContent = "Creating…";
+    }
+    this.setCloneStatus(
+      baseVoice ? "Remixing voice… (~10–20s)" : "Designing voice from description… (~15–25s)",
+      ""
+    );
+
+    try {
+      const authHeaders = await this.getGeminiAuthHeaders();
+      const res = await fetch(`${this.geminiUrl}/api/gemini/voices/design`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({
+          displayName,
+          prompt,
+          gender,
+          baseVoice,
+        }),
+        signal: AbortSignal.timeout(90000),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (data.quota) this.renderGeminiQuota(data.quota);
+      if (res.status === 401 || data.code === "AUTH_REQUIRED" || data.code === "INVALID_CODE") {
+        this.handleGeminiAuthFailure(data.error || "Please enter the access code.");
+        throw new Error(data.error || "Unauthorized");
+      }
+      if (!res.ok) {
+        throw new Error(data.error || `Voice design failed (HTTP ${res.status})`);
+      }
+
+      const newVoice = data.voice;
+      if (newVoice?.id) {
+        this.activeVoice = newVoice.id;
+      }
+      this.el.designVoiceName.value = "";
+      this.el.designVoicePrompt.value = "";
+      this.el.designRemixSelect.value = "";
+      this.el.geminiDesignPanel?.querySelectorAll(".design-chip").forEach((c) => {
+        c.classList.remove("is-selected");
+      });
+      this.setCloneStatus(`Created "${newVoice?.display_name || displayName}"`, "ready");
+
+      if (data.sampleAudioBase64) {
+        try {
+          const previewBlob = base64ToBlob(data.sampleAudioBase64, data.sampleMimeType || "audio/wav");
+          await this.loadGeneratedWavBlob(previewBlob, `${newVoice?.display_name || displayName} preview`);
+        } catch {
+          // Ignore preview decode issue; voice is still created
+        }
+      }
+      await this.loadGeminiVoices();
+    } catch (err) {
+      this.setCloneStatus(`Design failed: ${err.message}`, "error");
+    } finally {
+      this.isEncoding = false;
+      if (this.el.btnGeminiDesign) {
+        this.el.btnGeminiDesign.textContent = "Create Voice";
+      }
+      this.setBusyControls(false);
+      this.syncButtons();
     }
   }
 
@@ -1854,51 +2231,26 @@ class VoiceStudio {
     }
 
     if (this.engineMode === "gemini") {
-      const total = this.geminiReplicatedVoices.length + this.geminiPrebuiltVoices.length;
-      this.el.voicesCount.textContent = `${total} ${total === 1 ? "voice" : "voices"}`;
-      if (total === 0) {
+      const customVoices = [
+        ...this.geminiReplicatedVoices.map((v) => ({ ...v, _kind: "Saved voice" })),
+        ...this.geminiDesignedVoices.map((v) => ({ ...v, _kind: "Designed voice" })),
+      ];
+      this.el.voicesCount.textContent =
+        customVoices.length > 0
+          ? `${customVoices.length} saved · 2,150+ studio`
+          : "2,150+ studio";
+
+      if (customVoices.length === 0) {
         const empty = document.createElement("div");
         empty.className = "voice-list__empty";
-        empty.textContent = "No Gemini voices returned yet.";
+        empty.textContent = "Clone or design a voice above, or pick from 2,150+ studio voices below.";
         list.appendChild(empty);
-        return;
-      }
-      for (const v of this.geminiReplicatedVoices) {
-        const row = this.createVoiceRow({
-          icon: ICON_CUSTOM,
-          name: v.display_name || v.id,
-          meta: "Saved voice",
-          isActive: this.activeVoice === v.id,
-          onSelect: () => {
-            if (this.isGenerating || this.isEncoding) return;
-            this.activeVoice = v.id;
-            this.renderVoiceList();
-            this.updateActiveVoiceChip();
-            this.syncButtons();
-          },
-          onDelete: () => this.deleteGeminiVoice(v.id),
-        });
-        list.appendChild(row);
-      }
-      if (this.geminiPrebuiltVoices.length > 0) {
-        const details = document.createElement("details");
-        details.className = "prebuilt-group";
-        if (this.geminiReplicatedVoices.length === 0) {
-          details.open = true;
-        }
-        const summary = document.createElement("summary");
-        summary.className = "prebuilt-group__summary";
-        summary.textContent = `More studio voices (${this.geminiPrebuiltVoices.length})`;
-        details.appendChild(summary);
-
-        const groupList = document.createElement("div");
-        groupList.className = "prebuilt-group__list";
-        for (const v of this.geminiPrebuiltVoices) {
-          const desc = v.accent || v.language_code || v.persona || "Studio";
+      } else {
+        for (const v of customVoices) {
           const row = this.createVoiceRow({
-            icon: ICON_BUILTIN,
+            icon: ICON_CUSTOM,
             name: v.display_name || v.id,
-            meta: desc,
+            meta: v._kind,
             isActive: this.activeVoice === v.id,
             onSelect: () => {
               if (this.isGenerating || this.isEncoding) return;
@@ -1907,12 +2259,12 @@ class VoiceStudio {
               this.updateActiveVoiceChip();
               this.syncButtons();
             },
+            onDelete: () => this.deleteGeminiVoice(v.id),
           });
-          groupList.appendChild(row);
+          list.appendChild(row);
         }
-        details.appendChild(groupList);
-        list.appendChild(details);
       }
+      this.renderPrebuiltVoiceList();
       return;
     }
 
@@ -1982,6 +2334,58 @@ class VoiceStudio {
     }
   }
 
+  renderPrebuiltVoiceList() {
+    const container = this.el.prebuiltVoiceList;
+    if (!container) return;
+    container.innerHTML = "";
+
+    const hasFilter = Boolean(this.voiceFilterQuery || this.voiceFilterLang || this.voiceFilterGender);
+    if (this.el.prebuiltVoicesSummary) {
+      const count = this.geminiPrebuiltVoices.length;
+      this.el.prebuiltVoicesSummary.textContent = hasFilter
+        ? `Studio voices (${count} shown)`
+        : "Browse 2,150+ studio voices";
+    }
+
+    if (this.geminiPrebuiltVoices.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "voice-list__empty";
+      empty.textContent = hasFilter
+        ? "No voices match those filters. Try clearing search or language."
+        : "No studio voices loaded yet.";
+      container.appendChild(empty);
+    } else {
+      for (const v of this.geminiPrebuiltVoices) {
+        const parts = [];
+        if (v.accent) parts.push(v.accent);
+        else if (v.language_code) parts.push(v.language_code);
+        if (v.gender) parts.push(v.gender);
+        const role = v.persona ? String(v.persona).split(" / ").pop() : "";
+        if (role && parts.length < 3) parts.push(role);
+        const meta = parts.join(" · ") || "Studio";
+
+        const row = this.createVoiceRow({
+          icon: ICON_BUILTIN,
+          name: v.display_name || v.id,
+          meta,
+          isActive: this.activeVoice === v.id,
+          onSelect: () => {
+            if (this.isGenerating || this.isEncoding) return;
+            this.activeVoice = v.id;
+            this.renderVoiceList();
+            this.updateActiveVoiceChip();
+            this.syncButtons();
+          },
+        });
+        container.appendChild(row);
+      }
+    }
+
+    if (this.el.btnLoadMoreVoices) {
+      this.el.btnLoadMoreVoices.hidden = !this.geminiPrebuiltNextToken;
+    }
+  }
+
   createVoiceRow({ icon, name, meta, isActive, onSelect, onDelete }) {
     const row = document.createElement("div");
     row.className = "voice-row" + (isActive ? " is-active" : "");
@@ -2044,7 +2448,11 @@ class VoiceStudio {
       const found = this.colabVoices.find((v) => v.id === this.activeVoice);
       label = found ? found.name : "None";
     } else if (this.engineMode === "gemini") {
-      const all = [...this.geminiReplicatedVoices, ...this.geminiPrebuiltVoices];
+      const all = [
+        ...this.geminiReplicatedVoices,
+        ...this.geminiDesignedVoices,
+        ...this.geminiPrebuiltVoices,
+      ];
       const found = all.find((v) => v.id === this.activeVoice);
       label = found ? found.display_name || found.id : this.activeVoice || "None";
     } else if (this.activeVoice === "custom") {
@@ -2417,10 +2825,14 @@ class VoiceStudio {
     const disabled = busy || !this.isEngineReady();
     this.el.btnRecord.disabled = disabled;
     this.el.btnRecordConsent.disabled = disabled;
+    if (this.el.btnGeminiDesign) {
+      this.el.btnGeminiDesign.disabled = disabled || this.engineMode !== "gemini";
+    }
     this.el.langSelect.disabled = disabled || this.engineMode === "gemini";
     this.el.dropzone.classList.toggle("is-disabled", disabled);
     this.el.consentDropzone.classList.toggle("is-disabled", disabled);
     this.el.voiceList.classList.toggle("is-disabled", disabled);
+    this.el.prebuiltVoiceList?.classList.toggle("is-disabled", disabled);
     this.syncGeminiReplicateButton();
     if (!busy && !this.isGenerating) {
       this.el.btnStop.hidden = true;
