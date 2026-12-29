@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600&family=Lato:wght@400;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
-  <div class="page">
+<body class="is-locked">
+  <div class="page" aria-hidden="true">
     <!-- Top Bar -->
     <header class="topbar">
       <div class="topbar__left">
@@ -108,7 +108,7 @@
     </header>
 
     <!-- Engine Loading / Error Banner -->
-    <div class="engine-banner" id="engine-banner" role="status" aria-live="polite">
+    <div class="engine-banner" id="engine-banner" role="status" aria-live="polite" hidden>
       <span class="engine-banner__spinner" aria-hidden="true"></span>
       <div class="engine-banner__copy">
         <strong id="engine-banner-title">Loading voice engine…</strong>
@@ -461,7 +461,7 @@
   </div>
 
   <!-- Access Code Gate Modal -->
-  <div class="modal-scrim" id="auth-gate-modal" role="dialog" aria-modal="true" aria-labelledby="auth-gate-title" aria-describedby="auth-gate-desc" hidden>
+  <div class="modal-scrim modal-scrim--solid" id="auth-gate-modal" role="dialog" aria-modal="true" aria-labelledby="auth-gate-title" aria-describedby="auth-gate-desc" hidden>
     <section class="modal">
       <div class="auth-gate__icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -493,8 +493,6 @@
         </div>
         <button type="submit" class="btn btn-primary btn-unlock" id="btn-unlock">Unlock Studio</button>
       </form>
-
-      <button type="button" class="auth-gate__alt" id="btn-auth-switch-local">Use In-Browser or Colab instead</button>
     </section>
   </div>
 

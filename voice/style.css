@@ -1242,6 +1242,26 @@ body {
   padding: 16px;
 }
 
+body.is-locked {
+  background: #ffffff;
+  overflow: hidden;
+}
+
+body.is-locked .page {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.modal-scrim--solid {
+  z-index: 100;
+  background: #ffffff;
+}
+
+.modal-scrim--solid .modal {
+  border-color: var(--hairline-strong);
+  box-shadow: 0 4px 24px rgba(24, 24, 27, 0.06);
+}
+
 .modal {
   width: 100%;
   max-width: 448px;

@@ -16,6 +16,7 @@ const STORE_NAME = "voices";
 const COLAB_STORAGE_KEY = "vs_colab_url";
 const GEMINI_STORAGE_KEY = "vs_gemini_url";
 const ACCESS_CODE_STORAGE_KEY = "vs_access_code";
+const DEFAULT_GEMINI_URL = "https://voice-studio-213878276528.us-east1.run.app";
 const COLAB_NOTEBOOK_URL =
   "https://colab.research.google.com/drive/1dIo7OXz-BzJMdEUtquPjaO0v5zt2z6J6";
 
@@ -111,8 +112,8 @@ async function blobToBase64(blob) {
 
 class VoiceStudio {
   constructor() {
-    // Engine state: "local" | "colab" | "gemini"
-    this.engineMode = "local";
+    // Engine state: "gemini" | "colab" | "local"
+    this.engineMode = "gemini";
     this.worker = null;
     this.workerInitialized = false;
     this.player = null;
@@ -211,7 +212,6 @@ class VoiceStudio {
       accessCodeInput: document.getElementById("access-code-input"),
       btnToggleCode: document.getElementById("btn-toggle-code"),
       btnUnlock: document.getElementById("btn-unlock"),
-      btnAuthSwitchLocal: document.getElementById("btn-auth-switch-local"),
 
       btnUseLocal: document.getElementById("btn-use-local"),
 
@@ -393,13 +393,16 @@ class VoiceStudio {
       this.colabInfo = null;
       this.colabVoices = [];
       this.setEngineOptionStatus("colab", "Disconnected.", "");
-      this.switchToLocal();
+      this.connectGemini(
+        this.geminiUrl || localStorage.getItem(GEMINI_STORAGE_KEY) || DEFAULT_GEMINI_URL,
+        { silentFallback: false }
+      );
       this.toggleEnginePopover(false);
     });
 
     this.el.btnGeminiConnect.addEventListener("click", async () => {
       const raw = this.el.geminiUrlInput.value.trim();
-      const url = raw ? normalizeUrl(raw) : window.location.origin;
+      const url = raw ? normalizeUrl(raw) : this.geminiUrl || DEFAULT_GEMINI_URL;
       await this.connectGemini(url, { silentFallback: false });
     });
     this.el.btnGeminiDisconnect.addEventListener("click", () => {
@@ -410,10 +413,16 @@ class VoiceStudio {
       this.geminiReplicatedVoices = [];
       this.geminiPrebuiltVoices = [];
       this.el.geminiQuotaLine.hidden = true;
+      this.el.geminiAuthBar.hidden = true;
       this.el.authGateModal.hidden = true;
-      this.setEngineOptionStatus("gemini", "Disconnected.", "");
-      this.switchToLocal();
-      this.toggleEnginePopover(false);
+      this.setPageLocked(false);
+      this.setEngineOptionStatus("gemini", "Gemini disconnected", "");
+      this.updateStatus("Gemini disconnected", "error");
+      this.renderVoiceList();
+      this.updateActiveVoiceChip();
+      this.setEngineModeUI();
+      this.setBusyControls(false);
+      this.syncButtons();
     });
 
     this.el.accessCodeForm.addEventListener("submit", (e) => {
@@ -428,10 +437,6 @@ class VoiceStudio {
       this.el.btnToggleCode.setAttribute("aria-label", showing ? "Show access code" : "Hide access code");
     });
     this.el.btnLockStudio.addEventListener("click", () => this.lockStudio());
-    this.el.btnAuthSwitchLocal.addEventListener("click", () => {
-      this.el.authGateModal.hidden = true;
-      this.switchToLocal();
-    });
 
     this.el.btnUseLocal.addEventListener("click", () => {
       this.el.authGateModal.hidden = true;
@@ -694,10 +699,18 @@ class VoiceStudio {
         }
       }
     } catch {
-      // Static GitHub Pages host — fall through to local engine
+      // Static GitHub Pages host — default to Cloud Run Gemini backend below
     }
 
-    this.switchToLocal();
+    // Default to Gemini Cloud Run backend; only load local English bundle on explicit choice
+    this.el.geminiUrlInput.value = DEFAULT_GEMINI_URL;
+    const connected = await this.connectGemini(DEFAULT_GEMINI_URL, { silentFallback: false });
+    if (connected) return;
+
+    this.engineMode = "gemini";
+    this.geminiUrl = DEFAULT_GEMINI_URL;
+    this.setEngineModeUI();
+    this.showAuthGate("Could not reach Voice Studio server. Check your connection and try again.");
   }
 
   toggleEnginePopover(open) {
@@ -803,6 +816,8 @@ class VoiceStudio {
         "ready"
       );
       this.el.engineBanner.hidden = true;
+      this.el.authGateModal.hidden = true;
+      this.setPageLocked(false);
       this.updateStatus("Colab GPU · Qwen3-TTS", "ready");
       this.setEngineModeUI();
       await this.loadColabVoices();
@@ -823,7 +838,7 @@ class VoiceStudio {
   }
 
   async connectGemini(baseUrl, { silentFallback = false } = {}) {
-    const cleanUrl = normalizeUrl(baseUrl || window.location.origin);
+    const cleanUrl = normalizeUrl(baseUrl || DEFAULT_GEMINI_URL);
     this.updateStatus("Connecting Gemini TTS…", "loading");
     this.setEngineOptionStatus("gemini", "Checking server…", "");
 
@@ -841,7 +856,7 @@ class VoiceStudio {
       this.geminiInfo = data;
       this.geminiAuthRequired = Boolean(data.authRequired);
       this.engineMode = "gemini";
-      if (cleanUrl !== window.location.origin) {
+      if (cleanUrl !== window.location.origin && cleanUrl !== DEFAULT_GEMINI_URL) {
         localStorage.setItem(GEMINI_STORAGE_KEY, cleanUrl);
       }
       this.el.geminiUrlInput.value = cleanUrl;
@@ -853,12 +868,14 @@ class VoiceStudio {
 
       if (this.geminiAuthRequired) {
         if (this.accessCode) {
+          this.setPageLocked(true);
           this.setEngineOptionStatus("gemini", "Connected · verifying code…", "");
           const loaded = await this.loadGeminiVoices();
           if (loaded) {
             this.el.geminiAuthStatus.textContent = "Unlocked";
             this.el.geminiAuthBar.hidden = false;
             this.el.authGateModal.hidden = true;
+            this.setPageLocked(false);
             this.setEngineOptionStatus("gemini", "Unlocked · ready", "ready");
           }
         } else {
@@ -872,6 +889,7 @@ class VoiceStudio {
       } else {
         this.el.authGateModal.hidden = true;
         this.el.geminiAuthBar.hidden = true;
+        this.setPageLocked(false);
         this.setEngineOptionStatus("gemini", "Connected · ready", "ready");
         await this.loadGeminiVoices();
       }
@@ -902,7 +920,17 @@ class VoiceStudio {
     this.el.geminiQuotaLine.hidden = false;
   }
 
+  setPageLocked(locked) {
+    document.body.classList.toggle("is-locked", locked);
+    const page = document.querySelector(".page");
+    if (page) {
+      if (locked) page.setAttribute("aria-hidden", "true");
+      else page.removeAttribute("aria-hidden");
+    }
+  }
+
   showAuthGate(errorMessage = "") {
+    this.setPageLocked(true);
     this.el.authGateModal.hidden = false;
     if (errorMessage) {
       this.el.authGateError.textContent = errorMessage;
@@ -925,7 +953,9 @@ class VoiceStudio {
   }
 
   async unlockWithAccessCode() {
-    if (!this.geminiUrl) return;
+    if (!this.geminiUrl) {
+      this.geminiUrl = DEFAULT_GEMINI_URL;
+    }
     const code = this.el.accessCodeInput.value.trim();
     if (!code) {
       this.showAuthGate("Enter the access code.");
@@ -951,11 +981,19 @@ class VoiceStudio {
         return;
       }
 
+      if (!this.geminiInfo) {
+        this.geminiInfo = { ok: true, configured: true, authRequired: true };
+        this.geminiAuthRequired = true;
+        this.updateStatus("Gemini 3.8 Flash TTS", "ready");
+        this.setEngineModeUI();
+      }
+
       this.accessCode = code;
       localStorage.setItem(ACCESS_CODE_STORAGE_KEY, code);
       this.el.accessCodeInput.value = "";
       this.el.authGateModal.hidden = true;
       this.el.authGateError.hidden = true;
+      this.setPageLocked(false);
       this.el.geminiAuthStatus.textContent = "Unlocked";
       this.el.geminiAuthBar.hidden = false;
       this.setEngineOptionStatus("gemini", "Unlocked · ready", "ready");
@@ -995,6 +1033,7 @@ class VoiceStudio {
 
   switchToLocal() {
     this.engineMode = "local";
+    this.setPageLocked(false);
     this.setEngineModeUI();
     this.loadSavedVoices();
     if (!this.workerInitialized) {
