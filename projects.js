@@ -89,7 +89,7 @@ const FEATURED_SYSTEMS = [
     shortName: "X-Drive Robot",
     year: "2025",
     category: "robotics",
-    domains: ["robotics"],
+    domains: ["robotics", "cad"],
     channel: "blue",
     pos: { x: 21, y: 52 },
     links: ["01"],
