@@ -973,42 +973,74 @@ class VoiceStudio {
     this.updateStatus("Connecting Colab GPU…", "loading");
     this.setEngineOptionStatus("colab", "Checking tunnel…", "");
 
-    try {
-      const res = await fetch(`${cleanUrl}/health`, { signal: AbortSignal.timeout(8000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (!data?.ok) throw new Error("Health check returned not ok");
-
-      this.colabUrl = cleanUrl;
-      this.colabInfo = data;
-      this.engineMode = "colab";
-      sessionStorage.setItem(COLAB_STORAGE_KEY, cleanUrl);
-      this.el.colabUrlInput.value = cleanUrl;
-      this.setEngineOptionStatus(
-        "colab",
-        `Connected (${data.gpu || "GPU"}${data.drive_saved ? " · Drive" : ""})`,
-        "ready"
-      );
-      this.el.engineBanner.hidden = true;
-      this.el.authGateModal.hidden = true;
-      this.setPageLocked(false);
-      this.updateStatus("Colab GPU · Qwen3-TTS", "ready");
-      this.setEngineModeUI();
-      await this.loadColabVoices();
-      this.setBusyControls(false);
-      this.syncButtons();
-      this.toggleEnginePopover(false);
-      return true;
-    } catch (err) {
-      this.setEngineOptionStatus("colab", `Could not reach tunnel: ${err.message}`, "error");
-      if (!silentFallback) {
-        this.updateStatus(
-          this.isEngineReady() ? this.el.statusText.textContent : "Connection failed",
-          this.isEngineReady() ? "ready" : "error"
-        );
+    const maxAttempts = 3;
+    let lastErr = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (attempt > 1) {
+        this.setEngineOptionStatus("colab", `Checking tunnel (attempt ${attempt}/${maxAttempts})…`, "");
       }
-      return false;
+      try {
+        const res = await fetch(`${cleanUrl}/health`, { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data?.ok) throw new Error("Health check returned not ok");
+
+        this.colabUrl = cleanUrl;
+        this.colabInfo = data;
+        this.engineMode = "colab";
+        sessionStorage.setItem(COLAB_STORAGE_KEY, cleanUrl);
+        this.el.colabUrlInput.value = cleanUrl;
+        this.setEngineOptionStatus(
+          "colab",
+          `Connected (${data.gpu || "GPU"}${data.drive_saved ? " · Drive" : ""})`,
+          "ready"
+        );
+        this.el.engineBanner.hidden = true;
+        this.el.authGateModal.hidden = true;
+        this.setPageLocked(false);
+        this.updateStatus("Colab GPU · Qwen3-TTS", "ready");
+        this.setEngineModeUI();
+        await this.loadColabVoices();
+        this.setBusyControls(false);
+        this.syncButtons();
+        this.toggleEnginePopover(false);
+        return true;
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err?.message || "");
+        const isTransient =
+          err?.name === "TypeError" ||
+          err?.name === "AbortError" ||
+          err?.name === "TimeoutError" ||
+          /failed to fetch|networkerror|load failed|aborted|timeout/i.test(msg);
+        if (isTransient && attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 2000));
+          continue;
+        }
+        break;
+      }
     }
+
+    const errMsg = String(lastErr?.message || "Unknown error");
+    const isNetworkErr =
+      lastErr?.name === "TypeError" ||
+      lastErr?.name === "AbortError" ||
+      lastErr?.name === "TimeoutError" ||
+      /failed to fetch|networkerror|load failed|aborted|timeout/i.test(errMsg);
+    this.setEngineOptionStatus(
+      "colab",
+      isNetworkErr
+        ? "Could not reach Colab tunnel — make sure the Colab cell is still running (keep that tab open) and tap Connect again."
+        : `Could not reach tunnel: ${errMsg}`,
+      "error"
+    );
+    if (!silentFallback) {
+      this.updateStatus(
+        this.isEngineReady() ? this.el.statusText.textContent : "Connection failed",
+        this.isEngineReady() ? "ready" : "error"
+      );
+    }
+    return false;
   }
 
   async connectGemini(baseUrl, { silentFallback = false } = {}) {
