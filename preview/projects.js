@@ -1,16 +1,19 @@
 /* ==========================================================================
-   ARCHIVE FILTER CONTROLLER — Obsidian Documentary Preview (v19)
+   ARCHIVE FILTER CONTROLLER — Obsidian Documentary Preview (v20)
    ========================================================================== */
 
-(function initArchiveFilter() {
+(function initArchiveController() {
   if (typeof window === "undefined") return;
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let initialized = false;
 
-  document.addEventListener("DOMContentLoaded", () => {
+  const initArchiveFilter = () => {
+    if (initialized) return;
     const buttons = Array.from(document.querySelectorAll(".archive-controls .filter-btn[data-filter]"));
     const rows = Array.from(document.querySelectorAll("#archive-list .archive-row"));
     if (!buttons.length || !rows.length) return;
+    initialized = true;
 
     buttons.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -45,5 +48,19 @@
         window.__LENIS__?.resize?.();
       });
     });
-  });
+  };
+
+  window.__INIT_OBSIDIAN_ARCHIVE__ = initArchiveFilter;
+
+  const autoStart = () => {
+    if (document.getElementById("archive-list")) {
+      initArchiveFilter();
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", autoStart);
+  } else {
+    autoStart();
+  }
 })();

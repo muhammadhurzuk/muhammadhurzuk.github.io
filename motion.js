@@ -1119,23 +1119,114 @@
       });
     }
 
-    // Smooth open reveal for flagship Engineering Notes drawer
+    // Smooth GSAP accordion animation for flagship Engineering Notes drawer
     const engNotes = document.querySelector(".eng-notes");
     if (engNotes) {
-      engNotes.addEventListener("toggle", () => {
-        if (engNotes.open) {
-          const grid = engNotes.querySelector(".eng-notes-grid");
-          if (grid) {
-            gsapLib.fromTo(
-              grid,
-              { opacity: 0, y: -8 },
-              { opacity: 1, y: 0, duration: 0.34, ease: "power2.out", clearProps: "transform,opacity" }
-            );
-          }
+      const summary = engNotes.querySelector(".eng-notes-summary");
+      const body = engNotes.querySelector(".eng-notes-body");
+      const chevron = engNotes.querySelector(".eng-notes-chevron");
+      const scanline = engNotes.querySelector(".eng-notes-scanline");
+      const blocks = gsapLib.utils.toArray(".eng-note-block", engNotes);
+
+      if (summary && body) {
+        engNotes.classList.add("is-js-animated");
+        let activeTl = null;
+        let isExpanded = engNotes.open;
+
+        if (isExpanded) {
+          engNotes.classList.add("is-open");
+          if (chevron) gsapLib.set(chevron, { rotation: 180 });
+          if (scanline) gsapLib.set(scanline, { scaleX: 1, opacity: 0.78 });
         }
-        ScrollTriggerLib.refresh();
-        if (lenis) lenis.resize();
-      });
+
+        summary.addEventListener("click", (e) => {
+          e.preventDefault();
+          if (activeTl) {
+            activeTl.kill();
+            activeTl = null;
+          }
+
+          if (!isExpanded) {
+            isExpanded = true;
+            const wasOpen = engNotes.open;
+            const startHeight = wasOpen ? body.offsetHeight : 0;
+
+            engNotes.open = true;
+            engNotes.classList.add("is-open");
+
+            gsapLib.set(body, { height: "auto", overflow: "hidden" });
+            const targetHeight = body.scrollHeight;
+            gsapLib.set(body, { height: startHeight, overflow: "hidden" });
+
+            if (!wasOpen) {
+              gsapLib.set(blocks, { opacity: 0, y: 14 });
+            }
+
+            activeTl = gsapLib.timeline({
+              onComplete: () => {
+                gsapLib.set(body, { height: "auto", overflow: "visible" });
+                gsapLib.set(blocks, { clearProps: "transform,opacity" });
+                ScrollTriggerLib.refresh();
+                if (lenis) lenis.resize();
+                activeTl = null;
+              }
+            });
+
+            activeTl.to(body, { height: targetHeight, duration: 0.48, ease: "power3.out" }, 0);
+            if (chevron) {
+              activeTl.to(chevron, { rotation: 180, duration: 0.42, ease: "power3.out" }, 0);
+            }
+            if (scanline) {
+              activeTl.fromTo(
+                scanline,
+                { scaleX: 0, opacity: 0.9 },
+                { scaleX: 1, opacity: 0.78, duration: 0.52, ease: "power3.out" },
+                0.04
+              );
+            }
+            if (blocks.length) {
+              activeTl.to(
+                blocks,
+                { opacity: 1, y: 0, duration: 0.38, stagger: 0.065, ease: "power3.out" },
+                0.1
+              );
+            }
+          } else {
+            isExpanded = false;
+            engNotes.classList.remove("is-open");
+
+            const startHeight = body.offsetHeight;
+            gsapLib.set(body, { height: startHeight, overflow: "hidden" });
+
+            activeTl = gsapLib.timeline({
+              onComplete: () => {
+                engNotes.open = false;
+                gsapLib.set(body, { clearProps: "height,overflow" });
+                gsapLib.set(blocks, { clearProps: "transform,opacity" });
+                if (scanline) gsapLib.set(scanline, { scaleX: 0, opacity: 0 });
+                ScrollTriggerLib.refresh();
+                if (lenis) lenis.resize();
+                activeTl = null;
+              }
+            });
+
+            if (blocks.length) {
+              activeTl.to(
+                blocks,
+                { opacity: 0, y: -6, duration: 0.2, stagger: { each: 0.03, from: "end" }, ease: "power2.in" },
+                0
+              );
+            }
+            if (scanline) {
+              activeTl.to(scanline, { scaleX: 0, opacity: 0, duration: 0.26, ease: "power2.in" }, 0);
+            }
+            if (chevron) {
+              activeTl.to(chevron, { rotation: 0, duration: 0.34, ease: "power2.inOut" }, 0.04);
+            }
+            activeTl.to(body, { height: 0, duration: 0.36, ease: "power3.inOut" }, 0.06);
+          }
+        });
+      }
     }
 
     // ----------------------------------------------------------------------

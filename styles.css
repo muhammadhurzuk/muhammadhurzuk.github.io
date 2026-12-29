@@ -958,6 +958,12 @@ button:hover .arrow-shift {
   border-radius: var(--radius-xs);
   background: var(--bg-surface);
   overflow: hidden;
+  transition: border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.eng-notes.is-open {
+  border-color: rgba(45, 140, 255, 0.38);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
 .eng-notes-summary {
@@ -985,11 +991,31 @@ button:hover .arrow-shift {
 }
 
 .eng-notes-chevron {
-  transition: transform var(--dur-fast) var(--ease-out-expo);
+  display: inline-block;
+  transform-origin: center;
+  transition: color var(--dur-fast) ease;
 }
 
-.eng-notes[open] .eng-notes-chevron {
+.eng-notes-summary:hover .eng-notes-chevron {
+  color: var(--trace-blue);
+}
+
+.eng-notes:not(.is-js-animated)[open] .eng-notes-chevron {
   transform: rotate(180deg);
+}
+
+.eng-notes-body {
+  overflow: hidden;
+  will-change: height;
+}
+
+.eng-notes-scanline {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--trace-blue) 0%, var(--trace-yellow) 55%, transparent 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
 }
 
 .eng-notes-grid {

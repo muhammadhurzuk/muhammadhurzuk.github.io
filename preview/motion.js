@@ -1,6 +1,6 @@
 /* ==========================================================================
    MOTION ENGINE: Luckywebs 6-Pattern Architecture (Lenis + GSAP + ScrollTrigger)
-   Obsidian Documentary Preview — Muhammad Hurzuk Portfolio (v19)
+   Obsidian Documentary Preview — Muhammad Hurzuk Portfolio (v20)
    ========================================================================== */
 
 (function initObsidianMotion() {
@@ -8,11 +8,12 @@
 
   window.__PREVIEW_DOC__ = {
     theme: "obsidian-documentary",
-    version: "v19"
+    version: "v20"
   };
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  let booted = false;
 
   /* ------------------------------------------------------------------------
      Anchor .timeline-track strictly between dot #1 and dot #5 centers
@@ -55,6 +56,9 @@
   };
 
   const boot = () => {
+    if (booted || !document.getElementById("main-content")) return;
+    booted = true;
+
     if (prefersReducedMotion) {
       setStaticFinishedState();
       return;
@@ -101,18 +105,6 @@
         } else {
           target.scrollIntoView({ behavior: "smooth" });
         }
-      });
-    });
-
-    // Active nav highlight
-    gsapLib.utils.toArray('.nav-link[href^="#"]').forEach((link) => {
-      const target = document.querySelector(link.getAttribute("href"));
-      if (!target) return;
-      ScrollTriggerLib.create({
-        trigger: target,
-        start: "top 45%",
-        end: "bottom 45%",
-        toggleClass: { targets: link, className: "is-active" }
       });
     });
 
@@ -226,13 +218,114 @@
       });
     }
 
-    // Smooth toggle refresh for Engineering Notes drawer
+    // Smooth GSAP accordion animation for Engineering Notes drawer
     const engNotes = document.querySelector(".eng-notes");
     if (engNotes) {
-      engNotes.addEventListener("toggle", () => {
-        ScrollTriggerLib.refresh();
-        if (lenis) lenis.resize();
-      });
+      const summary = engNotes.querySelector(".eng-notes-summary");
+      const body = engNotes.querySelector(".eng-notes-body");
+      const chevron = engNotes.querySelector(".eng-notes-chevron");
+      const scanline = engNotes.querySelector(".eng-notes-scanline");
+      const blocks = gsapLib.utils.toArray(".eng-note-block", engNotes);
+
+      if (summary && body) {
+        engNotes.classList.add("is-js-animated");
+        let activeTl = null;
+        let isExpanded = engNotes.open;
+
+        if (isExpanded) {
+          engNotes.classList.add("is-open");
+          if (chevron) gsapLib.set(chevron, { rotation: 180 });
+          if (scanline) gsapLib.set(scanline, { scaleX: 1, opacity: 0.78 });
+        }
+
+        summary.addEventListener("click", (e) => {
+          e.preventDefault();
+          if (activeTl) {
+            activeTl.kill();
+            activeTl = null;
+          }
+
+          if (!isExpanded) {
+            isExpanded = true;
+            const wasOpen = engNotes.open;
+            const startHeight = wasOpen ? body.offsetHeight : 0;
+
+            engNotes.open = true;
+            engNotes.classList.add("is-open");
+
+            gsapLib.set(body, { height: "auto", overflow: "hidden" });
+            const targetHeight = body.scrollHeight;
+            gsapLib.set(body, { height: startHeight, overflow: "hidden" });
+
+            if (!wasOpen) {
+              gsapLib.set(blocks, { opacity: 0, y: 14 });
+            }
+
+            activeTl = gsapLib.timeline({
+              onComplete: () => {
+                gsapLib.set(body, { height: "auto", overflow: "visible" });
+                gsapLib.set(blocks, { clearProps: "transform,opacity" });
+                ScrollTriggerLib.refresh();
+                if (lenis) lenis.resize();
+                activeTl = null;
+              }
+            });
+
+            activeTl.to(body, { height: targetHeight, duration: 0.48, ease: "power3.out" }, 0);
+            if (chevron) {
+              activeTl.to(chevron, { rotation: 180, duration: 0.42, ease: "power3.out" }, 0);
+            }
+            if (scanline) {
+              activeTl.fromTo(
+                scanline,
+                { scaleX: 0, opacity: 0.9 },
+                { scaleX: 1, opacity: 0.78, duration: 0.52, ease: "power3.out" },
+                0.04
+              );
+            }
+            if (blocks.length) {
+              activeTl.to(
+                blocks,
+                { opacity: 1, y: 0, duration: 0.38, stagger: 0.065, ease: "power3.out" },
+                0.1
+              );
+            }
+          } else {
+            isExpanded = false;
+            engNotes.classList.remove("is-open");
+
+            const startHeight = body.offsetHeight;
+            gsapLib.set(body, { height: startHeight, overflow: "hidden" });
+
+            activeTl = gsapLib.timeline({
+              onComplete: () => {
+                engNotes.open = false;
+                gsapLib.set(body, { clearProps: "height,overflow" });
+                gsapLib.set(blocks, { clearProps: "transform,opacity" });
+                if (scanline) gsapLib.set(scanline, { scaleX: 0, opacity: 0 });
+                ScrollTriggerLib.refresh();
+                if (lenis) lenis.resize();
+                activeTl = null;
+              }
+            });
+
+            if (blocks.length) {
+              activeTl.to(
+                blocks,
+                { opacity: 0, y: -6, duration: 0.2, stagger: { each: 0.03, from: "end" }, ease: "power2.in" },
+                0
+              );
+            }
+            if (scanline) {
+              activeTl.to(scanline, { scaleX: 0, opacity: 0, duration: 0.26, ease: "power2.in" }, 0);
+            }
+            if (chevron) {
+              activeTl.to(chevron, { rotation: 0, duration: 0.34, ease: "power2.inOut" }, 0.04);
+            }
+            activeTl.to(body, { height: 0, duration: 0.36, ease: "power3.inOut" }, 0.06);
+          }
+        });
+      }
     }
 
     // ----------------------------------------------------------------------
@@ -305,6 +398,18 @@
         };
       });
     }
+
+    // Active nav highlight (registered after mmGallery so pinned #systems spacer is measured accurately)
+    gsapLib.utils.toArray('.nav-link[href^="#"]').forEach((link) => {
+      const target = document.querySelector(link.getAttribute("href"));
+      if (!target) return;
+      ScrollTriggerLib.create({
+        trigger: target,
+        start: "top 45%",
+        end: "bottom 45%",
+        toggleClass: { targets: link, className: "is-active" }
+      });
+    });
 
     // ----------------------------------------------------------------------
     // Pattern 4: Animated Amber Process Timeline (un-squished clip-path)
@@ -429,11 +534,38 @@
       syncTimelineTrack();
       ScrollTriggerLib.refresh();
     });
+
+    // Post-unlock measurement passes (window.load may already have fired before decryption)
+    requestAnimationFrame(() => {
+      syncTimelineTrack();
+      ScrollTriggerLib.refresh();
+      if (lenis) lenis.resize();
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        syncTimelineTrack();
+        ScrollTriggerLib.refresh();
+        if (lenis) lenis.resize();
+      });
+    }
+    setTimeout(() => {
+      syncTimelineTrack();
+      ScrollTriggerLib.refresh();
+      if (lenis) lenis.resize();
+    }, 260);
+  };
+
+  window.__INIT_OBSIDIAN_MOTION__ = boot;
+
+  const autoStart = () => {
+    if (document.getElementById("main-content")) {
+      boot();
+    }
   };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
+    document.addEventListener("DOMContentLoaded", autoStart);
   } else {
-    boot();
+    autoStart();
   }
 })();

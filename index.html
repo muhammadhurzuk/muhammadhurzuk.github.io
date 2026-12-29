@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="tokens.css?v=18">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="tokens.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=20">
 
   <!-- Lenis + GSAP 3.15.0 Suite via jsDelivr CDN -->
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
@@ -31,8 +31,8 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/DrawSVGPlugin.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrambleTextPlugin.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/Flip.min.js" defer></script>
-  <script src="projects.js?v=18" defer></script>
-  <script src="motion.js?v=18" defer></script>
+  <script src="projects.js?v=20" defer></script>
+  <script src="motion.js?v=20" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -211,24 +211,27 @@
                 <span>Engineering notes — problem, iterations &amp; result</span>
                 <span class="eng-notes-chevron" aria-hidden="true">▾</span>
               </summary>
-              <div class="eng-notes-grid">
-                <div class="eng-note-block">
-                  <span class="eng-note-k">Problem</span>
-                  <p class="eng-note-v">
-                    Subsurface sand resists forward thrust symmetrically unless paddles break drag symmetry without motors, sensors, or batteries.
-                  </p>
-                </div>
-                <div class="eng-note-block">
-                  <span class="eng-note-k">Iterations (v1 → v6.1)</span>
-                  <p class="eng-note-v">
-                    Co-designed 3×13T (m = 2.0 mm, 1:1:1) spur gears, mirrored Hoeken linkages (a = 9 mm, L = 18 mm), flush steering dials, and a 3 mm acrylic inspection window across 22 sim runs.
-                  </p>
-                </div>
-                <div class="eng-note-block">
-                  <span class="eng-note-k">Result</span>
-                  <p class="eng-note-v">
-                    Delivered +24.23 mm/s simulated burrowing speed (6.6× baseline) in a 174 × 80 × 42.8 mm, ~0.5 kg 3D-printed package with full STL, 3MF, and DXF fabrication files.
-                  </p>
+              <div class="eng-notes-body">
+                <div class="eng-notes-scanline" aria-hidden="true"></div>
+                <div class="eng-notes-grid">
+                  <div class="eng-note-block">
+                    <span class="eng-note-k">Problem</span>
+                    <p class="eng-note-v">
+                      Subsurface sand resists forward thrust symmetrically unless paddles break drag symmetry without motors, sensors, or batteries.
+                    </p>
+                  </div>
+                  <div class="eng-note-block">
+                    <span class="eng-note-k">Iterations (v1 → v6.1)</span>
+                    <p class="eng-note-v">
+                      Co-designed 3×13T (m = 2.0 mm, 1:1:1) spur gears, mirrored Hoeken linkages (a = 9 mm, L = 18 mm), flush steering dials, and a 3 mm acrylic inspection window across 22 sim runs.
+                    </p>
+                  </div>
+                  <div class="eng-note-block">
+                    <span class="eng-note-k">Result</span>
+                    <p class="eng-note-v">
+                      Delivered +24.23 mm/s simulated burrowing speed (6.6× baseline) in a 174 × 80 × 42.8 mm, ~0.5 kg 3D-printed package with full STL, 3MF, and DXF fabrication files.
+                    </p>
+                  </div>
                 </div>
               </div>
             </details>
