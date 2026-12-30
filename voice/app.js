@@ -262,6 +262,14 @@ class VoiceStudio {
     this.selectedToneStyle = DEFAULT_TONE_STYLE;
     this.customStyleEdited = false;
 
+    // Wizard state
+    this.wizardOpen = false;
+    this.wizardStep = "consent"; // "consent" | "sample" | "save"
+    this.discardRecordingOnStop = false;
+    this.consentAudioUrl = null;
+    this.lastFocusedBeforeWizard = null;
+    this.localSampleReady = false;
+
     // Recording & live mic meter
     this.calLang = "en";
     this.activeCalTab = "warm";
@@ -339,30 +347,76 @@ class VoiceStudio {
       engineBannerTitle: document.getElementById("engine-banner-title"),
       engineBannerDetail: document.getElementById("engine-banner-detail"),
 
+      btnCreateVoice: document.getElementById("btn-create-voice"),
+      cloneFeedback: document.getElementById("clone-feedback"),
+      cloneStatus: document.getElementById("clone-status"),
+      cloneNote: document.getElementById("clone-note"),
+
+      voiceWizardModal: document.getElementById("voice-wizard-modal"),
+      wizardSubtitle: document.getElementById("wizard-subtitle"),
+      wizardClose: document.getElementById("wizard-close"),
       geminiCreateTabs: document.getElementById("gemini-create-tabs"),
       tabModeClone: document.getElementById("tab-mode-clone"),
       tabModeDesign: document.getElementById("tab-mode-design"),
+      wizardStepper: document.getElementById("wizard-stepper"),
+      stepperStepConsent: document.getElementById("stepper-step-consent"),
+      stepperStepSample: document.getElementById("stepper-step-sample"),
+      stepperStepSave: document.getElementById("stepper-step-save"),
+      stepperSampleNum: document.getElementById("stepper-sample-num"),
+      stepperSaveNum: document.getElementById("stepper-save-num"),
+      wizardBody: document.getElementById("wizard-body"),
+      wizardStepConsent: document.getElementById("wizard-step-consent"),
+      wizardStepSample: document.getElementById("wizard-step-sample"),
+      wizardStepSave: document.getElementById("wizard-step-save"),
+      wizardSaveDesc: document.getElementById("wizard-save-desc"),
+      wizardSummaryConsent: document.getElementById("wizard-summary-consent"),
+      wizardSummaryConsentDur: document.getElementById("wizard-summary-consent-dur"),
+      wizardSummarySample: document.getElementById("wizard-summary-sample"),
+      wizardSummarySampleDur: document.getElementById("wizard-summary-sample-dur"),
+      btnEditConsent: document.getElementById("btn-edit-consent"),
+      btnEditSample: document.getElementById("btn-edit-sample"),
+      wizardFeedback: document.getElementById("wizard-feedback"),
+      wizardStatus: document.getElementById("wizard-status"),
+      wizardStepHint: document.getElementById("wizard-step-hint"),
+      wizardBtnCancel: document.getElementById("wizard-btn-cancel"),
+      wizardBtnBack: document.getElementById("wizard-btn-back"),
+      wizardBtnNext: document.getElementById("wizard-btn-next"),
+
       sampleLangToggleFallback: document.getElementById("sample-lang-toggle-fallback"),
 
-      geminiConsentBlock: document.getElementById("gemini-consent-block"),
       consentLangSelect: document.getElementById("consent-lang-select"),
       consentControls: document.getElementById("consent-controls"),
       consentDropzone: document.getElementById("consent-dropzone"),
       btnCopyConsent: document.getElementById("btn-copy-consent"),
       consentPhraseText: document.getElementById("consent-phrase-text"),
       btnRecordConsent: document.getElementById("btn-record-consent"),
+      btnRecordConsentLabel: document.getElementById("btn-record-consent-label"),
+      btnUploadConsentLabel: document.getElementById("btn-upload-consent-label"),
       consentFileUpload: document.getElementById("consent-file-upload"),
       geminiConsentStatus: document.getElementById("gemini-consent-status"),
+      consentConfirmCard: document.getElementById("consent-confirm-card"),
+      consentPreviewDuration: document.getElementById("consent-preview-duration"),
+      btnPlayConsentPreview: document.getElementById("btn-play-consent-preview"),
+      playConsentIcon: document.getElementById("play-consent-icon"),
+      consentAudio: document.getElementById("consent-audio"),
 
-      sampleBlock: document.getElementById("sample-block"),
-      sampleStepNum: document.getElementById("sample-step-num"),
+      sampleScriptDetails: document.getElementById("sample-script-details"),
       step1Meta: document.getElementById("step1-meta"),
       geminiRefStatus: document.getElementById("gemini-ref-status"),
       btnCopyPrompt: document.getElementById("btn-copy-prompt"),
       inputControls: document.getElementById("input-controls"),
       btnRecord: document.getElementById("btn-record"),
+      btnRecordLabel: document.getElementById("btn-record-label"),
+      btnUploadSampleLabel: document.getElementById("btn-upload-sample-label"),
       dropzone: document.getElementById("dropzone"),
       fileUpload: document.getElementById("file-upload"),
+      sampleConfirmCard: document.getElementById("sample-confirm-card"),
+      samplePreviewDuration: document.getElementById("sample-preview-duration"),
+      samplePreviewLabel: document.getElementById("sample-preview-label"),
+      wizardSampleNote: document.getElementById("wizard-sample-note"),
+      btnPlaySamplePreview: document.getElementById("btn-play-sample-preview"),
+      playSampleIcon: document.getElementById("play-sample-icon"),
+      refAudio: document.getElementById("ref-audio"),
 
       recordingPanel: document.getElementById("recording-panel"),
       recStatusLabel: document.getElementById("rec-status-label"),
@@ -373,7 +427,6 @@ class VoiceStudio {
       btnStopRecord: document.getElementById("btn-stop-record"),
       btnStopRecordLabel: document.getElementById("btn-stop-record-label"),
 
-      geminiSaveRow: document.getElementById("gemini-save-row"),
       geminiVoiceName: document.getElementById("gemini-voice-name"),
       btnGeminiReplicate: document.getElementById("btn-gemini-replicate"),
 
@@ -383,11 +436,6 @@ class VoiceStudio {
       designRemixSelect: document.getElementById("design-remix-select"),
       designVoiceName: document.getElementById("design-voice-name"),
       btnGeminiDesign: document.getElementById("btn-gemini-design"),
-
-      cloneFeedback: document.getElementById("clone-feedback"),
-      cloneStatus: document.getElementById("clone-status"),
-      cloneNote: document.getElementById("clone-note"),
-      btnOpenSave: document.getElementById("btn-open-save"),
 
       voiceList: document.getElementById("voice-list"),
       voicesCount: document.getElementById("voices-count"),
@@ -431,18 +479,6 @@ class VoiceStudio {
 
       footerPrivacyText: document.getElementById("footer-privacy-text"),
       footerEngineText: document.getElementById("footer-engine-text"),
-
-      saveModal: document.getElementById("save-modal"),
-      saveVoiceDesc: document.getElementById("save-voice-desc"),
-      saveClose: document.getElementById("save-close"),
-      saveCancel: document.getElementById("save-cancel"),
-      saveConfirm: document.getElementById("save-confirm"),
-      saveInput: document.getElementById("save-voice-name"),
-      btnPlayPreview: document.getElementById("btn-play-preview"),
-      playPreviewIcon: document.getElementById("play-preview-icon"),
-      previewBarLabel: document.getElementById("preview-bar-label"),
-      previewBarDuration: document.getElementById("preview-bar-duration"),
-      refAudio: document.getElementById("ref-audio"),
     };
 
     if (this.el.linkColabNotebook) {
@@ -516,7 +552,8 @@ class VoiceStudio {
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (!this.el.enginePopover.hidden) this.toggleEnginePopover(false);
-        if (!this.el.saveModal.hidden) this.closeSaveModal();
+        const isRecording = Boolean(this.mediaRecorder && this.mediaRecorder.state === "recording");
+        if (this.wizardOpen && !this.isEncoding && !isRecording) this.closeVoiceWizard();
       }
     });
 
@@ -655,7 +692,7 @@ class VoiceStudio {
       e.target.value = "";
       if (!file) return;
       if (!this.isEngineReady()) {
-        this.setCloneStatus("Voice engine is still loading — please wait.", "");
+        this.setWizardStatus("Voice engine is still loading — please wait.", "");
         return;
       }
       await this.processGeminiConsentClip(file, file.name);
@@ -689,7 +726,7 @@ class VoiceStudio {
       const file = e.dataTransfer?.files?.[0];
       if (file) await this.processGeminiConsentClip(file, file.name);
     });
-    this.el.btnGeminiReplicate.addEventListener("click", () => this.createGeminiReplicatedVoice());
+    this.el.btnGeminiReplicate.addEventListener("click", () => this.submitWizardSave());
 
     // Voice Design panel quick chips & create button
     this.el.geminiDesignPanel?.querySelectorAll(".design-chip").forEach((chip) => {
@@ -734,7 +771,7 @@ class VoiceStudio {
       if (!this.isEngineReady() || this.isGenerating || this.isEncoding) {
         e.preventDefault();
         if (!this.isEngineReady()) {
-          this.setCloneStatus("Voice engine is still loading — please wait.", "");
+          this.setWizardStatus("Voice engine is still loading — please wait.", "");
         }
       }
     });
@@ -762,8 +799,6 @@ class VoiceStudio {
       const file = e.dataTransfer?.files?.[0];
       if (file) await this.processVoiceClip(file, file.name);
     });
-
-    this.el.btnOpenSave.addEventListener("click", () => this.openSaveModal());
 
     // Language switch (local worker reloads model; colab just stores selected language)
     this.el.langSelect.addEventListener("change", () => {
@@ -839,35 +874,77 @@ class VoiceStudio {
       this.el.playOutputIcon.innerHTML = PAUSE_SVG;
     });
 
-    // Save modal
-    this.el.saveClose.addEventListener("click", () => this.closeSaveModal());
-    this.el.saveCancel.addEventListener("click", () => this.closeSaveModal());
-    this.el.saveConfirm.addEventListener("click", () => this.confirmSaveVoice());
-    this.el.saveModal.addEventListener("click", (e) => {
-      if (e.target === this.el.saveModal) this.closeSaveModal();
+    // Guided Create New Voice Wizard
+    this.el.btnCreateVoice.addEventListener("click", () => this.openVoiceWizard());
+    this.el.wizardClose.addEventListener("click", () => this.closeVoiceWizard());
+    this.el.wizardBtnCancel.addEventListener("click", () => this.closeVoiceWizard());
+    this.el.voiceWizardModal.addEventListener("click", (e) => {
+      const isRecording = Boolean(this.mediaRecorder && this.mediaRecorder.state === "recording");
+      if (e.target === this.el.voiceWizardModal && !this.isEncoding && !isRecording) {
+        this.closeVoiceWizard();
+      }
     });
-    this.el.saveInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") this.confirmSaveVoice();
-      if (e.key === "Escape") this.closeSaveModal();
+    this.el.wizardBtnBack.addEventListener("click", () => {
+      if (this.wizardStep === "save") this.goToWizardStep("sample");
+      else if (this.wizardStep === "sample" && this.engineMode === "gemini") this.goToWizardStep("consent");
+    });
+    this.el.wizardBtnNext.addEventListener("click", () => {
+      if (this.wizardStep === "consent") this.goToWizardStep("sample");
+      else if (this.wizardStep === "sample") this.goToWizardStep("save");
+    });
+    this.el.wizardStepper.querySelectorAll(".wizard-stepper__btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.step;
+        if (target) this.goToWizardStep(target);
+      });
+    });
+    this.el.btnEditConsent.addEventListener("click", () => this.goToWizardStep("consent"));
+    this.el.btnEditSample.addEventListener("click", () => this.goToWizardStep("sample"));
+    this.el.geminiVoiceName.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this.submitWizardSave();
+      }
     });
 
-    // Modal reference clip preview
-    this.el.btnPlayPreview.addEventListener("click", () => {
+    // Wizard consent clip preview
+    this.el.btnPlayConsentPreview.addEventListener("click", () => {
+      if (!this.el.consentAudio.src) return;
+      if (this.el.consentAudio.paused) {
+        if (this.el.refAudio && !this.el.refAudio.paused) this.el.refAudio.pause();
+        this.el.consentAudio.play().catch(() => {});
+      } else {
+        this.el.consentAudio.pause();
+      }
+    });
+    this.el.consentAudio.addEventListener("play", () => {
+      this.el.playConsentIcon.innerHTML = PAUSE_SVG;
+    });
+    this.el.consentAudio.addEventListener("pause", () => {
+      this.el.playConsentIcon.innerHTML = PLAY_SVG;
+    });
+    this.el.consentAudio.addEventListener("ended", () => {
+      this.el.playConsentIcon.innerHTML = PLAY_SVG;
+    });
+
+    // Wizard voice sample preview
+    this.el.btnPlaySamplePreview.addEventListener("click", () => {
       if (!this.el.refAudio.src) return;
       if (this.el.refAudio.paused) {
+        if (this.el.consentAudio && !this.el.consentAudio.paused) this.el.consentAudio.pause();
         this.el.refAudio.play().catch(() => {});
       } else {
         this.el.refAudio.pause();
       }
     });
     this.el.refAudio.addEventListener("play", () => {
-      this.el.playPreviewIcon.innerHTML = PAUSE_SVG;
+      this.el.playSampleIcon.innerHTML = PAUSE_SVG;
     });
     this.el.refAudio.addEventListener("pause", () => {
-      this.el.playPreviewIcon.innerHTML = PLAY_SVG;
+      this.el.playSampleIcon.innerHTML = PLAY_SVG;
     });
     this.el.refAudio.addEventListener("ended", () => {
-      this.el.playPreviewIcon.innerHTML = PLAY_SVG;
+      this.el.playSampleIcon.innerHTML = PLAY_SVG;
     });
   }
 
@@ -889,19 +966,22 @@ class VoiceStudio {
       if (connected) return;
     }
 
-    // Probe same-origin /api/gemini/health (active when hosted on Cloud Run)
-    try {
-      const res = await fetch("./api/gemini/health", { signal: AbortSignal.timeout(2000) });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.ok && data?.configured) {
-          this.el.geminiUrlInput.value = window.location.origin;
-          const connected = await this.connectGemini(window.location.origin, { silentFallback: true });
-          if (connected) return;
+    // Probe same-origin /api/gemini/health only on non-static hosts (e.g. Cloud Run / local server)
+    const isStaticHost = /(?:^|\.)github\.io$/i.test(window.location.hostname);
+    if (!isStaticHost) {
+      try {
+        const res = await fetch("./api/gemini/health", { signal: AbortSignal.timeout(2000) });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.ok && data?.configured) {
+            this.el.geminiUrlInput.value = window.location.origin;
+            const connected = await this.connectGemini(window.location.origin, { silentFallback: true });
+            if (connected) return;
+          }
         }
+      } catch {
+        // Fallback to Cloud Run Gemini backend below
       }
-    } catch {
-      // Static GitHub Pages host — default to Cloud Run Gemini backend below
     }
 
     // Default to Gemini Cloud Run backend; only load local English bundle on explicit choice
@@ -938,66 +1018,45 @@ class VoiceStudio {
     this.el.btnColabDisconnect.hidden = m !== "colab";
     this.el.btnGeminiDisconnect.hidden = m !== "gemini";
 
-    this.el.geminiCreateTabs.hidden = m !== "gemini";
     this.el.sampleLangToggleFallback.hidden = m === "gemini";
     this.el.prebuiltVoicesDetails.hidden = m !== "gemini";
     this.el.styleRow.hidden = m !== "gemini";
     this.el.langSelectWrap.hidden = m === "gemini";
 
     if (m === "gemini") {
-      this.setGeminiCreateMode(this.geminiCreateMode || "clone");
       this.el.step1Meta.textContent = "10–25s";
       this.el.footerPrivacyText.textContent = "API key stays server-side";
       this.el.footerEngineText.textContent = "Gemini 3.8 Flash TTS";
-      this.el.saveVoiceDesc.textContent = "Stored locally in your browser.";
     } else if (m === "colab") {
-      this.el.geminiConsentBlock.hidden = true;
-      this.el.geminiSaveRow.hidden = true;
-      this.el.geminiDesignPanel.hidden = true;
-      this.el.sampleBlock.hidden = false;
-      this.el.sampleStepNum.hidden = true;
-      this.el.geminiRefStatus.hidden = true;
       this.el.step1Meta.textContent = "10–25s";
       this.el.footerPrivacyText.textContent = this.colabInfo?.drive_saved
         ? "Voices saved in your Drive"
         : "Private Colab GPU";
       this.el.footerEngineText.textContent = this.colabInfo?.engine || "Qwen3-TTS 1.7B";
-      this.el.saveVoiceDesc.textContent = this.colabInfo?.drive_saved
-        ? "Saved to your Google Drive."
-        : "Saved for this Colab session.";
     } else {
-      this.el.geminiConsentBlock.hidden = true;
-      this.el.geminiSaveRow.hidden = true;
-      this.el.geminiDesignPanel.hidden = true;
-      this.el.sampleBlock.hidden = false;
-      this.el.sampleStepNum.hidden = true;
-      this.el.geminiRefStatus.hidden = true;
       this.el.step1Meta.textContent = "10–15s";
       this.el.footerPrivacyText.textContent = "Runs in your browser";
       this.el.footerEngineText.textContent = "Kyutai Pocket TTS";
-      this.el.saveVoiceDesc.textContent = "Stored locally in your browser.";
+    }
+
+    if (this.wizardOpen) {
+      this.renderWizardState();
     }
   }
 
   setGeminiCreateMode(mode) {
     this.geminiCreateMode = mode === "design" ? "design" : "clone";
-    const isDesign = this.geminiCreateMode === "design";
-    this.el.tabModeClone?.classList.toggle("is-active", !isDesign);
-    this.el.tabModeClone?.setAttribute("aria-selected", String(!isDesign));
-    this.el.tabModeDesign?.classList.toggle("is-active", isDesign);
-    this.el.tabModeDesign?.setAttribute("aria-selected", String(isDesign));
-
-    if (this.engineMode !== "gemini") return;
-    this.el.geminiConsentBlock.hidden = isDesign;
-    this.el.sampleBlock.hidden = isDesign;
-    this.el.sampleStepNum.hidden = isDesign;
-    this.el.geminiRefStatus.hidden = isDesign;
-    this.el.geminiSaveRow.hidden = isDesign;
-    this.el.geminiDesignPanel.hidden = !isDesign;
-    if (isDesign) {
+    if (this.geminiCreateMode === "design") {
+      this.cancelActiveRecording();
+      this.pauseWizardPreviews();
       this.el.recordingPanel.hidden = true;
-      this.populateRemixDropdown();
+      this.el.recPromptBox.hidden = true;
+      this.el.consentControls.hidden = false;
+      this.el.inputControls.hidden = false;
     }
+    this.setWizardStatus("", "");
+    this.renderWizardState();
+    if (this.el.wizardBody) this.el.wizardBody.scrollTop = 0;
   }
 
   syncComposedStyle() {
@@ -1436,13 +1495,13 @@ class VoiceStudio {
         this.activeVoice = "custom";
         if (this.isLoadingSavedVoice) {
           this.setCloneStatus("Saved voice active", "ready");
-          this.el.btnOpenSave.hidden = true;
         } else {
+          this.localSampleReady = true;
           this.activeSavedVoiceId = null;
           this.activeCustomLabel = "Cloned Voice";
-          this.setCloneStatus("Voice cloned & ready to save", "ready");
-          this.el.btnOpenSave.hidden = false;
-          this.openSaveModal();
+          this.el.geminiRefStatus.textContent = `Ready · ${this.lastClonedDuration.toFixed(1)}s`;
+          this.el.geminiRefStatus.className = "step-pill-status is-ready";
+          this.setWizardStatus("", "");
         }
         this.isLoadingSavedVoice = false;
         this.renderVoiceList();
@@ -1475,6 +1534,8 @@ class VoiceStudio {
         this.updateStatus("Error", "error");
         if (!this.isWorkerReady) {
           this.setBanner("Could not load voice model", String(msg.error), true);
+        } else if (this.wizardOpen) {
+          this.setWizardStatus(`Error: ${msg.error}`, "error");
         } else {
           this.setCloneStatus(`Error: ${msg.error}`, "error");
           this.el.outputNote.textContent = `Generation error: ${msg.error}`;
@@ -1589,7 +1650,9 @@ class VoiceStudio {
     } else {
       this.el.recStatusLabel.textContent = "Recording voice sample…";
       this.el.recPromptBox.hidden = false;
-      this.el.recPromptText.textContent = this.getActiveCalibrationScript();
+      this.el.recPromptText.textContent = this.el.sampleScriptDetails?.open
+        ? this.getActiveCalibrationScript()
+        : "Speak naturally about anything for 10–25s — no script needed.";
       this.el.recPromptText.setAttribute("dir", "ltr");
       this.el.btnStopRecordLabel.textContent = "Stop Recording";
     }
@@ -1617,6 +1680,8 @@ class VoiceStudio {
       if (e.data && e.data.size > 0) this.recordedChunks.push(e.data);
     };
     rec.onstop = async () => {
+      const shouldDiscard = this.discardRecordingOnStop;
+      this.discardRecordingOnStop = false;
       const finishedTarget = this.recordingTarget;
       const blobType = rec.mimeType || "audio/webm";
       const blob = new Blob(this.recordedChunks, { type: blobType });
@@ -1632,9 +1697,12 @@ class VoiceStudio {
       this.el.recPromptBox.hidden = true;
       this.el.consentControls.hidden = false;
       this.el.inputControls.hidden = false;
+      if (this.wizardOpen) this.renderWizardState();
+
+      if (shouldDiscard) return;
 
       if (blob.size === 0) {
-        this.setCloneStatus("Recording was empty — please try again.", "error");
+        this.setWizardStatus("Recording was empty — please try again.", "error");
         return;
       }
       if (finishedTarget === "consent") {
@@ -1650,6 +1718,9 @@ class VoiceStudio {
     if (!this.isEngineReady() || this.isGenerating || this.isEncoding) return;
     if (this.mediaRecorder && this.mediaRecorder.state === "recording") return;
 
+    this.pauseWizardPreviews();
+    this.setWizardStatus("", "");
+    this.discardRecordingOnStop = false;
     this.recordingTarget = target === "consent" ? "consent" : "reference";
     this.recordingMaxSeconds =
       this.recordingTarget === "consent" ? CONSENT_MAX_SECONDS : this.getMaxCloneSeconds();
@@ -1677,16 +1748,32 @@ class VoiceStudio {
       this.startMicMeter(stream);
       this.mediaRecorder.start(100);
       this.startPhaseTimer();
+      if (this.wizardOpen) this.renderWizardState();
     } catch (err) {
       this.el.consentControls.hidden = false;
       this.el.inputControls.hidden = false;
-      this.setCloneStatus(`Microphone unavailable: ${err.message}`, "error");
+      this.setWizardStatus(`Microphone unavailable: ${err.message}`, "error");
     }
   }
 
   stopRecording() {
     if (!this.mediaRecorder || this.mediaRecorder.state !== "recording") return;
     this.mediaRecorder.stop();
+  }
+
+  cancelActiveRecording() {
+    if (this.mediaRecorder && this.mediaRecorder.state === "recording") {
+      this.discardRecordingOnStop = true;
+      this.mediaRecorder.stop();
+    } else {
+      clearInterval(this.recordingTimer);
+      this.teardownMicMeter();
+      if (this.micStream) {
+        this.micStream.getTracks().forEach((t) => t.stop());
+        this.micStream = null;
+      }
+      this.recordedChunks = [];
+    }
   }
 
   startMicMeter(stream) {
@@ -1745,7 +1832,7 @@ class VoiceStudio {
     e.target.value = "";
     if (!file) return;
     if (!this.isEngineReady()) {
-      this.setCloneStatus("Voice engine is still loading — please wait.", "");
+      this.setWizardStatus("Voice engine is still loading — please wait.", "");
       return;
     }
     await this.processVoiceClip(file, file.name);
@@ -1754,37 +1841,44 @@ class VoiceStudio {
   async processVoiceClip(blob, label) {
     this.isEncoding = true;
     this.setBusyControls(true);
-    this.el.cloneNote.hidden = true;
-    this.el.btnOpenSave.hidden = true;
+    if (this.el.wizardSampleNote) {
+      this.el.wizardSampleNote.hidden = true;
+      this.el.wizardSampleNote.textContent = "";
+    }
+    this.setWizardStatus(`Preparing ${label}…`, "");
 
     try {
       const maxSec = this.getMaxCloneSeconds();
-      this.setCloneStatus(`Preparing ${label}…`, "");
       const { wavBlob, pcm, duration, originalDuration } = await this.encodeBlobTo24kWav(blob, maxSec);
       this.lastClonedDuration = duration;
 
-      if (originalDuration > maxSec + 0.25) {
-        this.el.cloneNote.textContent = `Clip was ${originalDuration.toFixed(1)}s — trimmed to the first ${maxSec}s.`;
-        this.el.cloneNote.hidden = false;
-      } else if (originalDuration < 3) {
-        this.el.cloneNote.textContent = `Short clip (${originalDuration.toFixed(1)}s) — 10–15 seconds of clear speech gives the best likeness.`;
-        this.el.cloneNote.hidden = false;
+      if (this.el.wizardSampleNote) {
+        if (originalDuration > maxSec + 0.25) {
+          this.el.wizardSampleNote.textContent = `Clip was ${originalDuration.toFixed(1)}s — trimmed to the first ${maxSec}s.`;
+          this.el.wizardSampleNote.hidden = false;
+        } else if (originalDuration < 3) {
+          this.el.wizardSampleNote.textContent = `Short clip (${originalDuration.toFixed(1)}s) — 10–15 seconds of clear speech gives the best likeness.`;
+          this.el.wizardSampleNote.hidden = false;
+        }
       }
 
       if (this.refAudioUrl) URL.revokeObjectURL(this.refAudioUrl);
       this.refAudioUrl = URL.createObjectURL(wavBlob);
       this.el.refAudio.src = this.refAudioUrl;
-      this.el.previewBarLabel.textContent = label === "recorded clip" ? "Recorded sample preview" : label;
-      this.el.previewBarDuration.textContent = formatTimecode(duration);
+      this.el.refAudio.load();
+      this.el.samplePreviewLabel.textContent =
+        label === "recorded clip" ? "Recorded voice sample" : label;
+      this.el.samplePreviewDuration.textContent = formatTimecode(duration);
 
       if (this.engineMode === "colab") {
         this.pendingColabWavBlob = wavBlob;
         this.isEncoding = false;
-        this.setCloneStatus("Sample ready — name it to clone on Colab GPU", "ready");
-        this.el.btnOpenSave.hidden = false;
+        this.el.geminiRefStatus.textContent = `Ready · ${duration.toFixed(1)}s`;
+        this.el.geminiRefStatus.className = "step-pill-status is-ready";
+        this.setWizardStatus("", "");
         this.setBusyControls(false);
+        this.renderWizardState();
         this.syncButtons();
-        this.openSaveModal();
         return;
       }
 
@@ -1794,31 +1888,27 @@ class VoiceStudio {
         this.isEncoding = false;
         this.el.geminiRefStatus.textContent = `Ready · ${duration.toFixed(1)}s`;
         this.el.geminiRefStatus.className = "step-pill-status is-ready";
-        this.setCloneStatus(
-          this.geminiConsentWavBlob
-            ? "Both clips ready — name the voice and save."
-            : "Voice sample ready — now add the permission clip.",
-          "ready"
-        );
+        this.setWizardStatus("", "");
         this.syncGeminiReplicateButton();
         this.setBusyControls(false);
+        this.renderWizardState();
         this.syncButtons();
         return;
       }
 
       // Local Pocket TTS worker
+      this.localSampleReady = false;
       this.lastClonedPCM = new Float32Array(pcm);
       this.isLoadingSavedVoice = false;
-      this.setCloneStatus("Extracting voice embedding…", "");
+      this.setWizardStatus("Analyzing voice sample…", "");
       this.worker.postMessage({ type: "encode_voice", data: { audio: pcm } }, [pcm.buffer]);
     } catch (err) {
       this.isEncoding = false;
-      if (this.engineMode === "gemini") {
-        this.el.geminiRefStatus.textContent = "Error";
-        this.el.geminiRefStatus.className = "step-pill-status is-error";
-      }
-      this.setCloneStatus(`Could not read audio clip: ${err.message}`, "error");
+      this.el.geminiRefStatus.textContent = "Error";
+      this.el.geminiRefStatus.className = "step-pill-status is-error";
+      this.setWizardStatus(`Could not read audio clip: ${err.message}`, "error");
       this.setBusyControls(false);
+      this.renderWizardState();
       this.syncButtons();
     }
   }
@@ -1826,37 +1916,41 @@ class VoiceStudio {
   async processGeminiConsentClip(blob, label) {
     this.isEncoding = true;
     this.setBusyControls(true);
+    this.setWizardStatus("", "");
     try {
       this.el.geminiConsentStatus.textContent = "Converting…";
       this.el.geminiConsentStatus.className = "step-pill-status";
       const { wavBlob, duration } = await this.encodeBlobTo24kWav(blob, CONSENT_MAX_SECONDS);
       this.geminiConsentWavBlob = wavBlob;
       this.geminiConsentDuration = duration;
+      if (this.consentAudioUrl) URL.revokeObjectURL(this.consentAudioUrl);
+      this.consentAudioUrl = URL.createObjectURL(wavBlob);
+      this.el.consentAudio.src = this.consentAudioUrl;
+      this.el.consentAudio.load();
+      this.el.consentPreviewDuration.textContent = formatTimecode(duration);
       this.el.geminiConsentStatus.textContent = `Ready · ${duration.toFixed(1)}s`;
       this.el.geminiConsentStatus.className = "step-pill-status is-ready";
-      this.setCloneStatus(
-        this.geminiRefWavBlob
-          ? "Both clips ready — name the voice and save."
-          : "Permission clip ready — now add a voice sample.",
-        "ready"
-      );
+      this.setWizardStatus("", "");
     } catch (err) {
       this.el.geminiConsentStatus.textContent = "Error";
       this.el.geminiConsentStatus.className = "step-pill-status is-error";
-      this.setCloneStatus(`Could not read ${label}: ${err.message}`, "error");
+      this.setWizardStatus(`Could not read ${label}: ${err.message}`, "error");
     } finally {
       this.isEncoding = false;
       this.setBusyControls(false);
       this.syncGeminiReplicateButton();
+      this.renderWizardState();
       this.syncButtons();
     }
   }
 
   syncGeminiReplicateButton() {
-    this.el.btnGeminiReplicate.disabled =
-      !(this.geminiRefWavBlob && this.geminiConsentWavBlob) ||
-      this.isEncoding ||
-      this.isGenerating;
+    if (!this.el.btnGeminiReplicate) return;
+    const ready =
+      this.engineMode === "gemini"
+        ? Boolean(this.geminiRefWavBlob && this.geminiConsentWavBlob)
+        : this.hasWizardSampleClip();
+    this.el.btnGeminiReplicate.disabled = !ready || this.isEncoding || this.isGenerating;
   }
 
   // ── Colab GPU Voices API ──
@@ -1888,7 +1982,10 @@ class VoiceStudio {
     if (!this.pendingColabWavBlob || !this.colabUrl) return;
     this.isEncoding = true;
     this.setBusyControls(true);
-    this.setCloneStatus("Uploading, transcribing & cloning on Colab GPU…", "");
+    if (this.el.btnGeminiReplicate) {
+      this.el.btnGeminiReplicate.textContent = "Saving…";
+    }
+    this.setWizardStatus("Uploading, transcribing & cloning on Colab GPU…", "");
 
     try {
       const form = new FormData();
@@ -1905,21 +2002,24 @@ class VoiceStudio {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
 
-      this.pendingColabWavBlob = null;
-      this.el.btnOpenSave.hidden = true;
       const newVoice = data.voice;
       if (newVoice?.id) {
         this.activeVoice = newVoice.id;
       }
+      this.resetWizardClips();
+      this.closeVoiceWizard({ force: true });
       this.setCloneStatus(
         `Cloned "${newVoice?.name || name}" on Colab GPU${this.colabInfo?.drive_saved ? " & saved to Drive" : ""}!`,
         "ready"
       );
       await this.loadColabVoices();
     } catch (err) {
-      this.setCloneStatus(`Colab cloning failed: ${err.message}`, "error");
+      this.setWizardStatus(`Colab cloning failed: ${err.message}`, "error");
     } finally {
       this.isEncoding = false;
+      if (this.el.btnGeminiReplicate) {
+        this.el.btnGeminiReplicate.textContent = "Save Voice";
+      }
       this.setBusyControls(false);
       this.syncButtons();
     }
@@ -2094,7 +2194,7 @@ class VoiceStudio {
     if (!this.geminiUrl) return;
     const prompt = this.el.designVoicePrompt.value.trim();
     if (prompt.length < 6) {
-      this.setCloneStatus("Describe the voice and accent in a few words first.", "error");
+      this.setWizardStatus("Describe the voice and accent in a few words first.", "error");
       this.el.designVoicePrompt.focus();
       return;
     }
@@ -2108,7 +2208,7 @@ class VoiceStudio {
       this.el.btnGeminiDesign.disabled = true;
       this.el.btnGeminiDesign.textContent = "Creating…";
     }
-    this.setCloneStatus(
+    this.setWizardStatus(
       baseVoice ? "Remixing voice… (~10–20s)" : "Designing voice from description… (~15–25s)",
       ""
     );
@@ -2130,6 +2230,7 @@ class VoiceStudio {
       const data = await res.json().catch(() => ({}));
       if (data.quota) this.renderGeminiQuota(data.quota);
       if (res.status === 401 || data.code === "AUTH_REQUIRED" || data.code === "INVALID_CODE") {
+        this.closeVoiceWizard({ force: true });
         this.handleGeminiAuthFailure(data.error || "Please enter the access code.");
         throw new Error(data.error || "Unauthorized");
       }
@@ -2147,6 +2248,8 @@ class VoiceStudio {
       this.el.geminiDesignPanel?.querySelectorAll(".design-chip").forEach((c) => {
         c.classList.remove("is-selected");
       });
+      this.setWizardStatus("", "");
+      this.closeVoiceWizard({ force: true });
       this.setCloneStatus(`Created "${newVoice?.display_name || displayName}"`, "ready");
 
       if (data.sampleAudioBase64) {
@@ -2159,7 +2262,7 @@ class VoiceStudio {
       }
       await this.loadGeminiVoices();
     } catch (err) {
-      this.setCloneStatus(`Design failed: ${err.message}`, "error");
+      this.setWizardStatus(`Design failed: ${err.message}`, "error");
     } finally {
       this.isEncoding = false;
       if (this.el.btnGeminiDesign) {
@@ -2176,7 +2279,10 @@ class VoiceStudio {
     this.isEncoding = true;
     this.setBusyControls(true);
     this.syncGeminiReplicateButton();
-    this.setCloneStatus("Verifying consent & replicating voice… (~10s)", "");
+    if (this.el.btnGeminiReplicate) {
+      this.el.btnGeminiReplicate.textContent = "Saving…";
+    }
+    this.setWizardStatus("Verifying permission clip & saving voice… (~10s)", "");
 
     try {
       const [authHeaders, sourceAudioBase64, consentAudioBase64] = await Promise.all([
@@ -2201,6 +2307,7 @@ class VoiceStudio {
       const data = await res.json().catch(() => ({}));
       if (data.quota) this.renderGeminiQuota(data.quota);
       if (res.status === 401 || data.code === "AUTH_REQUIRED" || data.code === "INVALID_CODE") {
+        this.closeVoiceWizard({ force: true });
         this.handleGeminiAuthFailure(data.error || "Please enter the access code.");
         throw new Error(data.error || "Unauthorized");
       }
@@ -2212,19 +2319,17 @@ class VoiceStudio {
       if (newVoice?.id) {
         this.activeVoice = newVoice.id;
       }
-      this.geminiRefWavBlob = null;
-      this.geminiConsentWavBlob = null;
-      this.el.geminiVoiceName.value = "";
-      this.el.geminiRefStatus.textContent = "Not recorded";
-      this.el.geminiRefStatus.className = "step-pill-status";
-      this.el.geminiConsentStatus.textContent = "Not recorded";
-      this.el.geminiConsentStatus.className = "step-pill-status";
+      this.resetWizardClips();
+      this.closeVoiceWizard({ force: true });
       this.setCloneStatus(`Saved "${newVoice?.display_name || displayName}"`, "ready");
       await this.loadGeminiVoices();
     } catch (err) {
-      this.setCloneStatus(`Replication failed: ${err.message}`, "error");
+      this.setWizardStatus(`Could not save voice: ${err.message}`, "error");
     } finally {
       this.isEncoding = false;
+      if (this.el.btnGeminiReplicate) {
+        this.el.btnGeminiReplicate.textContent = "Save Voice";
+      }
       this.syncGeminiReplicateButton();
       this.setBusyControls(false);
       this.syncButtons();
@@ -2287,7 +2392,6 @@ class VoiceStudio {
     this.activeSavedVoiceId = newId;
     this.activeCustomLabel = name;
     this.activeVoice = "custom";
-    this.el.btnOpenSave.hidden = true;
     await this.loadSavedVoices();
     this.updateActiveVoiceChip();
     return newId;
@@ -2343,7 +2447,7 @@ class VoiceStudio {
       if (count === 0) {
         const empty = document.createElement("div");
         empty.className = "voice-list__empty";
-        empty.textContent = "Record or upload a voice clip above to clone it on Colab GPU.";
+        empty.textContent = "Tap Create New Voice above to clone a voice on Colab GPU.";
         list.appendChild(empty);
         return;
       }
@@ -2380,7 +2484,7 @@ class VoiceStudio {
       if (customVoices.length === 0) {
         const empty = document.createElement("div");
         empty.className = "voice-list__empty";
-        empty.textContent = "Clone or design a voice above, or pick from 2,150+ studio voices below.";
+        empty.textContent = "Tap Create New Voice above, or pick from 2,150+ studio voices below.";
         list.appendChild(empty);
       } else {
         for (const v of customVoices) {
@@ -2573,7 +2677,6 @@ class VoiceStudio {
     this.setBusyControls(true);
     this.setCloneStatus(`Loading "${voice.name}"…`, "");
     this.el.cloneNote.hidden = true;
-    this.el.btnOpenSave.hidden = true;
     this.lastClonedPCM = new Float32Array(voice.pcm);
     const copy = new Float32Array(voice.pcm);
     this.worker.postMessage({ type: "encode_voice", data: { audio: copy } }, [copy.buffer]);
@@ -2606,24 +2709,325 @@ class VoiceStudio {
     }
   }
 
-  openSaveModal() {
-    this.el.saveModal.hidden = false;
-    this.el.saveInput.value = "";
-    setTimeout(() => this.el.saveInput.focus(), 60);
+  hasWizardSampleClip() {
+    if (this.engineMode === "gemini") return Boolean(this.geminiRefWavBlob);
+    if (this.engineMode === "colab") return Boolean(this.pendingColabWavBlob);
+    return Boolean(this.localSampleReady && this.lastClonedPCM);
   }
 
-  closeSaveModal() {
-    this.el.refAudio.pause();
-    this.el.saveModal.hidden = true;
+  getWizardSampleDuration() {
+    if (this.engineMode === "gemini") return this.geminiRefDuration || 0;
+    return this.lastClonedDuration || 0;
   }
 
-  async confirmSaveVoice() {
-    const name = this.el.saveInput.value.trim() || "My Cloned Voice";
-    this.closeSaveModal();
+  pauseWizardPreviews() {
+    if (this.el.consentAudio && !this.el.consentAudio.paused) {
+      this.el.consentAudio.pause();
+    }
+    if (this.el.refAudio && !this.el.refAudio.paused) {
+      this.el.refAudio.pause();
+    }
+  }
+
+  openVoiceWizard(initialMode = null) {
+    if (!this.isEngineReady() || this.isGenerating || this.isEncoding) return;
+    this.lastFocusedBeforeWizard = document.activeElement;
+    this.wizardOpen = true;
+
+    if (this.engineMode === "gemini") {
+      this.geminiCreateMode =
+        initialMode === "design" ? "design" : initialMode === "clone" ? "clone" : this.geminiCreateMode || "clone";
+      if (this.geminiConsentWavBlob && !this.hasWizardSampleClip()) {
+        this.wizardStep = "sample";
+      } else if (this.geminiConsentWavBlob && this.hasWizardSampleClip()) {
+        this.wizardStep = "save";
+      } else {
+        this.wizardStep = "consent";
+      }
+    } else {
+      this.geminiCreateMode = "clone";
+      this.wizardStep = this.hasWizardSampleClip() ? "save" : "sample";
+    }
+
+    this.setWizardStatus("", "");
+    this.el.voiceWizardModal.hidden = false;
+    document.body.classList.add("has-modal");
+    this.renderWizardState();
+    if (this.el.wizardBody) this.el.wizardBody.scrollTop = 0;
+    setTimeout(() => this.el.wizardClose?.focus(), 40);
+  }
+
+  closeVoiceWizard({ force = false } = {}) {
+    if (this.isEncoding && !force) return;
+    this.cancelActiveRecording();
+    this.pauseWizardPreviews();
+    this.el.recordingPanel.hidden = true;
+    this.el.recPromptBox.hidden = true;
+    this.el.consentControls.hidden = false;
+    this.el.inputControls.hidden = false;
+    this.el.voiceWizardModal.hidden = true;
+    document.body.classList.remove("has-modal");
+    this.wizardOpen = false;
+    const targetFocus = this.lastFocusedBeforeWizard || this.el.btnCreateVoice;
+    this.lastFocusedBeforeWizard = null;
+    if (targetFocus && typeof targetFocus.focus === "function") {
+      setTimeout(() => targetFocus.focus(), 20);
+    }
+  }
+
+  resetWizardClips() {
+    this.pauseWizardPreviews();
+    this.geminiConsentWavBlob = null;
+    this.geminiConsentDuration = 0;
+    this.geminiRefWavBlob = null;
+    this.geminiRefDuration = 0;
+    this.pendingColabWavBlob = null;
+    this.localSampleReady = false;
+    if (this.consentAudioUrl) {
+      URL.revokeObjectURL(this.consentAudioUrl);
+      this.consentAudioUrl = null;
+    }
+    if (this.el.consentAudio) {
+      this.el.consentAudio.removeAttribute("src");
+      this.el.consentAudio.load();
+    }
+    if (this.refAudioUrl) {
+      URL.revokeObjectURL(this.refAudioUrl);
+      this.refAudioUrl = null;
+    }
+    if (this.el.refAudio) {
+      this.el.refAudio.removeAttribute("src");
+      this.el.refAudio.load();
+    }
+    if (this.el.geminiVoiceName) this.el.geminiVoiceName.value = "";
+    if (this.el.geminiConsentStatus) {
+      this.el.geminiConsentStatus.textContent = "Not recorded";
+      this.el.geminiConsentStatus.className = "step-pill-status";
+    }
+    if (this.el.geminiRefStatus) {
+      this.el.geminiRefStatus.textContent = "Not recorded";
+      this.el.geminiRefStatus.className = "step-pill-status";
+    }
+    if (this.el.wizardSampleNote) {
+      this.el.wizardSampleNote.textContent = "";
+      this.el.wizardSampleNote.hidden = true;
+    }
+    if (this.el.sampleScriptDetails) {
+      this.el.sampleScriptDetails.open = false;
+    }
+    this.setWizardStatus("", "");
+    this.wizardStep = this.engineMode === "gemini" ? "consent" : "sample";
+    if (this.wizardOpen) this.renderWizardState();
+  }
+
+  goToWizardStep(step) {
+    const isGemini = this.engineMode === "gemini";
+    if (step === "consent" && !isGemini) return;
+    if (step === "sample" && isGemini && !this.geminiConsentWavBlob) return;
+    if (step === "save" && (!this.hasWizardSampleClip() || (isGemini && !this.geminiConsentWavBlob))) return;
+
+    this.cancelActiveRecording();
+    this.pauseWizardPreviews();
+    this.wizardStep = step;
+    this.setWizardStatus("", "");
+    this.renderWizardState();
+    if (this.el.wizardBody) this.el.wizardBody.scrollTop = 0;
+    if (step === "save") {
+      setTimeout(() => this.el.geminiVoiceName?.focus(), 60);
+    }
+  }
+
+  renderWizardState() {
+    if (!this.el.voiceWizardModal) return;
+    const isGemini = this.engineMode === "gemini";
+    const isDesign = isGemini && this.geminiCreateMode === "design";
+    const hasConsent = Boolean(this.geminiConsentWavBlob);
+    const hasSample = this.hasWizardSampleClip();
+    const isBusy = this.isEncoding || this.isGenerating;
+    const isRecording = Boolean(this.mediaRecorder && this.mediaRecorder.state === "recording");
+
+    if (!isGemini && this.wizardStep === "consent") {
+      this.wizardStep = "sample";
+    }
+
+    // Mode tabs (Gemini only)
+    this.el.geminiCreateTabs.hidden = !isGemini;
+    this.el.tabModeClone?.classList.toggle("is-active", !isDesign);
+    this.el.tabModeClone?.setAttribute("aria-selected", String(!isDesign));
+    this.el.tabModeDesign?.classList.toggle("is-active", isDesign);
+    this.el.tabModeDesign?.setAttribute("aria-selected", String(isDesign));
+
+    // Stepper visibility & states
+    this.el.wizardStepper.hidden = isDesign;
+    this.el.stepperStepConsent.hidden = !isGemini;
+    this.el.stepperSampleNum.textContent = isGemini ? "2" : "1";
+    this.el.stepperSaveNum.textContent = isGemini ? "3" : "2";
+
+    const updateStepperItem = (li, stepName, { done, unlocked }) => {
+      const btn = li.querySelector(".wizard-stepper__btn");
+      const numEl = li.querySelector(".wizard-stepper__num");
+      const current = !isDesign && this.wizardStep === stepName;
+      li.classList.toggle("is-current", current);
+      li.classList.toggle("is-done", !current && done);
+      btn.disabled = !unlocked || isBusy;
+      if (current) btn.setAttribute("aria-current", "step");
+      else btn.removeAttribute("aria-current");
+      if (!current && done) {
+        numEl.textContent = "✓";
+      } else if (stepName === "consent") {
+        numEl.textContent = "1";
+      } else if (stepName === "sample") {
+        numEl.textContent = isGemini ? "2" : "1";
+      } else {
+        numEl.textContent = isGemini ? "3" : "2";
+      }
+    };
+
+    if (isGemini) {
+      updateStepperItem(this.el.stepperStepConsent, "consent", { done: hasConsent, unlocked: true });
+    }
+    updateStepperItem(this.el.stepperStepSample, "sample", {
+      done: hasSample,
+      unlocked: !isGemini || hasConsent,
+    });
+    updateStepperItem(this.el.stepperStepSave, "save", {
+      done: false,
+      unlocked: hasSample && (!isGemini || hasConsent),
+    });
+
+    // Subtitle
+    if (isDesign) {
+      this.el.wizardSubtitle.textContent = "Design a custom voice";
+    } else if (isGemini) {
+      const stepLabels = {
+        consent: "Step 1 of 3 · Permission clip",
+        sample: "Step 2 of 3 · Voice sample",
+        save: "Step 3 of 3 · Name & save",
+      };
+      this.el.wizardSubtitle.textContent = stepLabels[this.wizardStep] || stepLabels.consent;
+    } else {
+      this.el.wizardSubtitle.textContent =
+        this.wizardStep === "save" ? "Step 2 of 2 · Name & save" : "Step 1 of 2 · Voice sample";
+    }
+
+    // Active panel
+    this.el.wizardStepConsent.hidden = isDesign || this.wizardStep !== "consent";
+    this.el.wizardStepSample.hidden = isDesign || this.wizardStep !== "sample";
+    this.el.wizardStepSave.hidden = isDesign || this.wizardStep !== "save";
+    this.el.geminiDesignPanel.hidden = !isDesign;
+    if (isDesign) {
+      this.populateRemixDropdown();
+    }
+
+    // Recording controls & confirmation cards
+    this.el.consentConfirmCard.hidden = !hasConsent;
+    this.el.consentPreviewDuration.textContent = formatTimecode(this.geminiConsentDuration);
+    this.el.btnRecordConsentLabel.textContent = hasConsent ? "Re-record" : "Record";
+    this.el.btnUploadConsentLabel.textContent = hasConsent ? "Replace" : "Upload";
+
+    this.el.sampleConfirmCard.hidden = !hasSample;
+    this.el.samplePreviewDuration.textContent = formatTimecode(this.getWizardSampleDuration());
+    this.el.btnRecordLabel.textContent = hasSample ? "Re-record" : "Record";
+    this.el.btnUploadSampleLabel.textContent = hasSample ? "Replace" : "Upload";
+
+    // Summary rows in Save step
+    this.el.wizardSummaryConsent.hidden = !isGemini;
+    this.el.wizardSummaryConsentDur.textContent = `${(this.geminiConsentDuration || 0).toFixed(1)}s`;
+    this.el.wizardSummarySampleDur.textContent = `${this.getWizardSampleDuration().toFixed(1)}s`;
+    if (isGemini) {
+      this.el.wizardSaveDesc.textContent = "Saved to your Gemini voice studio.";
+    } else if (this.engineMode === "colab") {
+      this.el.wizardSaveDesc.textContent = this.colabInfo?.drive_saved
+        ? "Saved to your Google Drive."
+        : "Saved for this Colab session.";
+    } else {
+      this.el.wizardSaveDesc.textContent = "Stored locally in your browser.";
+    }
+
+    // Close / Cancel disabled while saving
+    this.el.wizardClose.disabled = this.isEncoding;
+    this.el.wizardBtnCancel.disabled = this.isEncoding;
+
+    // Footer buttons & guidance hint
+    this.el.wizardStepHint.className = "wizard-step-hint";
+    if (isDesign) {
+      this.el.wizardBtnCancel.hidden = false;
+      this.el.wizardBtnBack.hidden = true;
+      this.el.wizardBtnNext.hidden = true;
+      this.el.btnGeminiReplicate.hidden = true;
+      this.el.btnGeminiDesign.hidden = false;
+      this.el.btnGeminiDesign.disabled = isBusy || !this.isEngineReady();
+      this.el.wizardStepHint.textContent = "";
+      this.el.wizardStepHint.hidden = true;
+    } else if (this.wizardStep === "consent") {
+      this.el.wizardBtnCancel.hidden = false;
+      this.el.wizardBtnBack.hidden = true;
+      this.el.wizardBtnNext.hidden = false;
+      this.el.wizardBtnNext.textContent = "Confirm & Next →";
+      this.el.wizardBtnNext.disabled = !hasConsent || isBusy || isRecording;
+      this.el.btnGeminiReplicate.hidden = true;
+      this.el.btnGeminiDesign.hidden = true;
+      this.el.wizardStepHint.hidden = false;
+      if (hasConsent) {
+        this.el.wizardStepHint.textContent = "Sound good? Tap Confirm & Next to continue.";
+        this.el.wizardStepHint.classList.add("is-ready");
+      } else {
+        this.el.wizardStepHint.textContent = "Record or upload the permission sentence above to continue.";
+      }
+    } else if (this.wizardStep === "sample") {
+      this.el.wizardBtnCancel.hidden = isGemini;
+      this.el.wizardBtnBack.hidden = !isGemini;
+      this.el.wizardBtnBack.disabled = isBusy || isRecording;
+      this.el.wizardBtnNext.hidden = false;
+      this.el.wizardBtnNext.textContent = "Next: Name & Save →";
+      this.el.wizardBtnNext.disabled = !hasSample || isBusy || isRecording;
+      this.el.btnGeminiReplicate.hidden = true;
+      this.el.btnGeminiDesign.hidden = true;
+      this.el.wizardStepHint.hidden = false;
+      if (hasSample) {
+        this.el.wizardStepHint.textContent = "Sample ready! Tap Next to name and save this voice.";
+        this.el.wizardStepHint.classList.add("is-ready");
+      } else {
+        this.el.wizardStepHint.textContent = "Record or upload 10–25 seconds of clear speech to continue.";
+      }
+    } else {
+      this.el.wizardBtnCancel.hidden = true;
+      this.el.wizardBtnBack.hidden = false;
+      this.el.wizardBtnBack.disabled = isBusy;
+      this.el.wizardBtnNext.hidden = true;
+      this.el.btnGeminiReplicate.hidden = false;
+      this.el.btnGeminiReplicate.disabled = !hasSample || (isGemini && !hasConsent) || isBusy;
+      this.el.btnGeminiDesign.hidden = true;
+      this.el.wizardStepHint.textContent = "";
+      this.el.wizardStepHint.hidden = true;
+    }
+  }
+
+  async submitWizardSave() {
+    if (this.isEncoding || this.isGenerating) return;
+    if (this.engineMode === "gemini") {
+      await this.createGeminiReplicatedVoice();
+      return;
+    }
+    const name = this.el.geminiVoiceName.value.trim() || "My Cloned Voice";
     if (this.engineMode === "colab") {
       await this.uploadColabVoice(name);
-    } else {
+      return;
+    }
+    this.isEncoding = true;
+    this.setBusyControls(true);
+    this.setWizardStatus("Saving voice…", "");
+    try {
       await this.saveVoice(name);
+      this.resetWizardClips();
+      this.closeVoiceWizard({ force: true });
+      this.setCloneStatus(`Saved "${name}"`, "ready");
+    } catch (err) {
+      this.setWizardStatus(`Could not save voice: ${err.message}`, "error");
+    } finally {
+      this.isEncoding = false;
+      this.setBusyControls(false);
+      this.syncButtons();
     }
   }
 
@@ -2999,6 +3403,9 @@ class VoiceStudio {
 
   setBusyControls(busy) {
     const disabled = busy || !this.isEngineReady();
+    if (this.el.btnCreateVoice) {
+      this.el.btnCreateVoice.disabled = disabled;
+    }
     this.el.btnRecord.disabled = disabled;
     this.el.btnRecordConsent.disabled = disabled;
     if (this.el.btnGeminiDesign) {
@@ -3010,6 +3417,9 @@ class VoiceStudio {
     this.el.voiceList.classList.toggle("is-disabled", disabled);
     this.el.prebuiltVoiceList?.classList.toggle("is-disabled", disabled);
     this.syncGeminiReplicateButton();
+    if (this.wizardOpen) {
+      this.renderWizardState();
+    }
     if (!busy && !this.isGenerating) {
       this.el.btnStop.hidden = true;
       this.el.generateLabel.textContent = "Create Audio";
@@ -3048,6 +3458,21 @@ class VoiceStudio {
     this.el.cloneStatus.className = "clone-status";
     if (state === "ready") this.el.cloneStatus.classList.add("is-ready");
     else if (state === "error") this.el.cloneStatus.classList.add("is-error");
+  }
+
+  setWizardStatus(text, state) {
+    if (!this.el.wizardFeedback || !this.el.wizardStatus) return;
+    if (!text) {
+      this.el.wizardFeedback.hidden = true;
+      this.el.wizardStatus.textContent = "";
+      this.el.wizardStatus.className = "clone-status";
+      return;
+    }
+    this.el.wizardFeedback.hidden = false;
+    this.el.wizardStatus.textContent = text;
+    this.el.wizardStatus.className = "clone-status";
+    if (state === "ready") this.el.wizardStatus.classList.add("is-ready");
+    else if (state === "error") this.el.wizardStatus.classList.add("is-error");
   }
 
   escapeHtml(str) {

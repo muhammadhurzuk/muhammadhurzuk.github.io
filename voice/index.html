@@ -118,225 +118,33 @@
 
     <!-- Main 2-Column Workspace -->
     <main class="workspace">
-      <!-- Left Column: 1. Add a Voice -->
+      <!-- Left Column: 1. Choose a Voice -->
       <article class="card" aria-labelledby="step1-title">
         <header class="card__header card__header--wrap">
           <div class="card__heading-group">
-            <h2 class="card__title" id="step1-title">1. Add a Voice</h2>
+            <h2 class="card__title" id="step1-title">1. Choose a Voice</h2>
           </div>
-          <div class="cal-lang-toggle" id="gemini-create-tabs" role="tablist" aria-label="Voice creation mode" hidden>
-            <button type="button" role="tab" class="cal-lang-btn is-active" id="tab-mode-clone" data-create-mode="clone" aria-selected="true">Clone</button>
-            <button type="button" role="tab" class="cal-lang-btn" id="tab-mode-design" data-create-mode="design" aria-selected="false">Design</button>
-          </div>
-          <div class="cal-lang-toggle" id="sample-lang-toggle-fallback" role="group" aria-label="Script language">
-            <button type="button" class="cal-lang-btn is-active" data-cal-lang="en" aria-pressed="true">EN</button>
-            <button type="button" class="cal-lang-btn" data-cal-lang="bn" aria-pressed="false">বাংলা</button>
-          </div>
+          <span class="voices-count" id="voices-count">0 voices</span>
         </header>
 
-        <!-- Block A: Permission Clip (Gemini Clone mode only) -->
-        <section class="capture-step" id="gemini-consent-block" hidden aria-label="Permission clip">
-          <div class="capture-step__head">
-            <div class="capture-step__title-group">
-              <span class="step-badge-num" aria-hidden="true">1</span>
-              <h3 class="capture-step__label">Permission clip</h3>
-              <span class="capture-step__hint">~5s</span>
-            </div>
-            <span class="step-pill-status" id="gemini-consent-status">Not recorded</span>
-          </div>
-
-          <div class="consent-lang-row">
-            <label for="consent-lang-select" class="consent-lang-label">Language</label>
-            <select id="consent-lang-select" class="lang-select lang-select--sm" aria-label="Consent phrase language">
-              <option value="en">English (Any accent)</option>
-              <option value="bn">বাংলা (Bengali)</option>
-              <option value="ar">العربية (Arabic)</option>
-              <option value="hi">हिन्दी (Hindi)</option>
-              <option value="ta">தமிழ் (Tamil)</option>
-              <option value="te">తెలుగు (Telugu)</option>
-              <option value="kn">ಕನ್ನಡ (Kannada)</option>
-              <option value="ml">മലയാളം (Malayalam)</option>
-              <option value="es">Español (Spanish)</option>
-              <option value="fr">Français (French)</option>
-              <option value="pt">Português (Portuguese)</option>
-              <option value="it">Italiano (Italian)</option>
-              <option value="nl">Nederlands (Dutch)</option>
-              <option value="pl">Polski (Polish)</option>
-              <option value="ru">Русский (Russian)</option>
-              <option value="tr">Türkçe (Turkish)</option>
-              <option value="id">Bahasa Indonesia</option>
-              <option value="vi">Tiếng Việt (Vietnamese)</option>
-              <option value="ja">日本語 (Japanese)</option>
-              <option value="ko">한국어 (Korean)</option>
-              <option value="zh">中文 (Mandarin)</option>
-            </select>
-          </div>
-
-          <div class="script-quote-wrap">
-            <blockquote class="consent-quote" id="consent-phrase-text">I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.</blockquote>
-            <button type="button" class="copy-btn copy-btn--xs" id="btn-copy-consent" title="Copy permission sentence">Copy</button>
-          </div>
-
-          <div class="capture-actions" id="consent-controls">
-            <button type="button" class="btn btn-capture" id="btn-record-consent">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                <line x1="12" y1="19" x2="12" y2="22" />
-              </svg>
-              <span>Record</span>
-            </button>
-            <label class="btn btn-capture is-secondary" id="consent-dropzone" for="consent-file-upload" tabindex="0">
-              <input type="file" id="consent-file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" hidden />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              <span>Upload</span>
-            </label>
-          </div>
-        </section>
-
-        <!-- Block B: Voice Sample (All modes; hidden in Gemini Design tab) -->
-        <section class="capture-step" id="sample-block" aria-label="Voice sample">
-          <div class="capture-step__head">
-            <div class="capture-step__title-group">
-              <span class="step-badge-num" id="sample-step-num" hidden aria-hidden="true">2</span>
-              <h3 class="capture-step__label">Voice sample</h3>
-              <span class="capture-step__hint" id="step1-meta">10–25s</span>
-            </div>
-            <span class="step-pill-status" id="gemini-ref-status" hidden>Not recorded</span>
-          </div>
-
-          <div class="calibration-inline" id="calibration-card">
-            <div class="calibration-inline__top">
-              <div role="tablist" aria-label="Sample script presets" class="cal-tabs">
-                <button type="button" role="tab" id="tab-warm" aria-selected="true" aria-controls="panel-warm" tabindex="0" class="cal-tab is-active" data-prompt="warm">Warm</button>
-                <button type="button" role="tab" id="tab-urgent" aria-selected="false" aria-controls="panel-urgent" tabindex="-1" class="cal-tab" data-prompt="urgent">Urgent</button>
-                <button type="button" role="tab" id="tab-thanks" aria-selected="false" aria-controls="panel-thanks" tabindex="-1" class="cal-tab" data-prompt="thanks">Thanks</button>
-              </div>
-              <button type="button" class="copy-btn copy-btn--xs" id="btn-copy-prompt" title="Copy sample script">
-                <span>Copy</span>
-              </button>
-            </div>
-
-            <div role="tabpanel" id="panel-warm" aria-labelledby="tab-warm" class="cal-panel">
-              <p>“Every single contribution brings clean water closer to families who have walked miles for it today. When we come together with open hands, small gifts turn into lasting change. Thank you for standing beside our community when it matters most.”</p>
-            </div>
-            <div role="tabpanel" id="panel-urgent" aria-labelledby="tab-urgent" class="cal-panel" hidden>
-              <p>“Winter storms have displaced hundreds of families across the valley this week. Our mobile clinics need emergency medical supplies and warm blankets before Friday. Please give what you can tonight so no neighbor is left waiting.”</p>
-            </div>
-            <div role="tabpanel" id="panel-thanks" aria-labelledby="tab-thanks" class="cal-panel" hidden>
-              <p>“Because of your generosity last month, three neighborhood classrooms now have reliable electricity and books. Every meal served and every lesson taught carries your kindness forward. From all of us on the ground, thank you.”</p>
-            </div>
-          </div>
-
-          <div class="capture-actions" id="input-controls">
-            <button type="button" class="btn btn-capture" id="btn-record" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                <line x1="12" y1="19" x2="12" y2="22" />
-              </svg>
-              <span>Record</span>
-            </button>
-            <label class="btn btn-capture is-secondary is-disabled" id="dropzone" for="file-upload" tabindex="0">
-              <input type="file" id="file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" hidden />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              <span>Upload</span>
-            </label>
-          </div>
-        </section>
-
-        <!-- Shared Active Microphone Recording Panel -->
-        <section class="recording-panel" id="recording-panel" hidden aria-live="polite">
-          <div class="recording-panel__top">
-            <div class="recording-panel__status">
-              <span class="recording-dot" aria-hidden="true"></span>
-              <span id="rec-status-label">Recording…</span>
-            </div>
-            <span class="recording-panel__timer" id="rec-timer">00:00 / 00:15</span>
-          </div>
-
-          <div class="rec-prompt-box" id="rec-prompt-box" hidden>
-            <p class="rec-prompt-text" id="rec-prompt-text"></p>
-          </div>
-
-          <div class="live-meter" id="live-meter" aria-hidden="true"></div>
-
-          <button type="button" class="btn btn-recording-stop" id="btn-stop-record">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" />
-            </svg>
-            <span id="btn-stop-record-label">Stop Recording</span>
-          </button>
-        </section>
-
-        <!-- Save Replicated Voice Row (Gemini Clone mode only) -->
-        <div class="gemini-save-row" id="gemini-save-row" hidden>
-          <label for="gemini-voice-name" class="sr-only">Name this voice</label>
-          <input type="text" id="gemini-voice-name" class="text-input" placeholder="Name this voice…" maxlength="40" />
-          <button type="button" class="btn btn-primary" id="btn-gemini-replicate" disabled>Save Voice</button>
-        </div>
-
-        <!-- Voice Design / Remix Panel (Gemini Design tab only) -->
-        <section class="design-panel" id="gemini-design-panel" hidden aria-label="Design a voice">
-          <p class="design-panel__hint">Describe any voice, age, tone, or accent — no recording needed.</p>
-          <div class="design-chips" role="group" aria-label="Quick voice ideas">
-            <button type="button" class="style-chip design-chip" data-prompt="Warm, empathetic British narrator in their mid-30s with a soft London accent and unhurried, heartfelt charity storytelling tone.">British Warm</button>
-            <button type="button" class="style-chip design-chip" data-prompt="Sincere, unscripted Bangladeshi-accented English speaker in their 30s, speaking from the heart with gentle natural pauses.">Bangladeshi EN</button>
-            <button type="button" class="style-chip design-chip" data-prompt="Calm, warm Pakistani Urdu-accented English speaker in their 40s with clear, grounded pacing and sincere emotion.">Pakistani / Urdu</button>
-            <button type="button" class="style-chip design-chip" data-prompt="Friendly Scottish charity host in their late 40s with a slight warm gravel and approachable conversational rhythm.">Scottish</button>
-            <button type="button" class="style-chip design-chip" data-prompt="Deep, respectful Arabic-accented storyteller with calm warmth, clear enunciation, and measured humanitarian tone.">Arabic</button>
-            <button type="button" class="style-chip design-chip" data-prompt="Warm, confident Nigerian-accented English narrator in their 30s with expressive clarity and sincere community presence.">Nigerian EN</button>
-          </div>
-          <label for="design-voice-prompt" class="sr-only">Voice description</label>
-          <textarea id="design-voice-prompt" class="text-input design-textarea" rows="3" maxlength="500" placeholder="Describe any voice &amp; accent — e.g. Warm 40-year-old British-Pakistani speaker with a calm Northern English accent…"></textarea>
-          <div class="design-options-row">
-            <label class="design-option-field">
-              <span class="sr-only">Voice gender</span>
-              <select id="design-gender-select" class="lang-select" aria-label="Voice gender">
-                <option value="">Any gender</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="neutral">Neutral</option>
-              </select>
-            </label>
-            <label class="design-option-field">
-              <span class="sr-only">Base voice to remix</span>
-              <select id="design-remix-select" class="lang-select" aria-label="Base voice to remix">
-                <option value="">Brand new voice</option>
-              </select>
-            </label>
-          </div>
-          <div class="gemini-save-row gemini-save-row--flush">
-            <label for="design-voice-name" class="sr-only">Name designed voice</label>
-            <input type="text" id="design-voice-name" class="text-input" placeholder="Name this voice…" maxlength="40" />
-            <button type="button" class="btn btn-primary" id="btn-gemini-design">Create Voice</button>
-          </div>
-        </section>
+        <button type="button" class="btn btn-primary btn-create-voice" id="btn-create-voice" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>Create New Voice</span>
+        </button>
 
         <!-- Inline Status Feedback -->
         <div class="clone-feedback" id="clone-feedback" hidden>
           <div class="clone-feedback__row">
             <span class="clone-status" id="clone-status" role="status" aria-live="polite"></span>
-            <button type="button" class="copy-btn copy-btn--xs" id="btn-open-save" hidden>Save Voice</button>
           </div>
           <p class="clone-note" id="clone-note" hidden></p>
         </div>
 
         <!-- Saved Voices List -->
-        <section class="voices-section" aria-labelledby="voices-heading">
-          <div class="voices-section__header">
-            <h3 class="section-title" id="voices-heading">Voices</h3>
-            <span class="voices-count" id="voices-count">0 voices</span>
-          </div>
+        <section class="voices-section" aria-label="Saved and studio voices">
           <div class="voice-list" id="voice-list" role="list">
             <div class="voice-list__empty" id="voice-list-loading">Loading voices…</div>
           </div>
@@ -591,43 +399,349 @@
     </footer>
   </div>
 
-  <!-- Save Cloned Voice Modal (Local & Colab modes) -->
-  <div class="modal-scrim" id="save-modal" role="dialog" aria-modal="true" aria-labelledby="save-voice-title" aria-describedby="save-voice-desc" hidden>
-    <section class="modal">
-      <header class="modal__header">
-        <div>
-          <h2 class="modal__title" id="save-voice-title">Save Voice</h2>
-          <p class="modal__desc" id="save-voice-desc">Stored locally in your browser.</p>
-        </div>
-        <button type="button" class="icon-btn" id="save-close" aria-label="Close dialog">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </header>
-
-      <div class="preview-bar" id="modal-preview-bar">
-        <div class="preview-bar__left">
-          <button type="button" class="play-btn play-btn--sm" id="btn-play-preview" aria-label="Preview recorded clip">
-            <svg id="play-preview-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M8 5v14l11-7z" />
+  <!-- Guided Create New Voice Wizard Modal (All engines) -->
+  <div class="modal-scrim wizard-scrim" id="voice-wizard-modal" role="dialog" aria-modal="true" aria-labelledby="wizard-title" aria-describedby="wizard-subtitle" hidden>
+    <section class="modal wizard-modal">
+      <!-- Fixed Top Header -->
+      <header class="wizard-modal__top">
+        <div class="modal__header">
+          <div class="card__heading-group">
+            <h2 class="modal__title" id="wizard-title">Create New Voice</h2>
+            <p class="modal__desc" id="wizard-subtitle">Step 1 of 3 · Permission clip</p>
+          </div>
+          <button type="button" class="icon-btn" id="wizard-close" aria-label="Close dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
-          <span class="preview-bar__label" id="preview-bar-label">Sample preview</span>
         </div>
-        <span class="preview-bar__duration" id="preview-bar-duration">00:00</span>
-      </div>
-      <audio id="ref-audio" preload="metadata" hidden></audio>
 
-      <div class="modal__field">
-        <label for="save-voice-name" class="field-label">Name</label>
-        <input type="text" id="save-voice-name" class="text-input" placeholder="e.g. Muhammad" maxlength="40" />
+        <div class="cal-lang-toggle wizard-mode-tabs" id="gemini-create-tabs" role="tablist" aria-label="Voice creation mode" hidden>
+          <button type="button" role="tab" class="cal-lang-btn is-active" id="tab-mode-clone" data-create-mode="clone" aria-selected="true">Clone Real Voice</button>
+          <button type="button" role="tab" class="cal-lang-btn" id="tab-mode-design" data-create-mode="design" aria-selected="false">Design with AI</button>
+        </div>
+
+        <ol class="wizard-stepper" id="wizard-stepper" aria-label="Voice creation steps">
+          <li class="wizard-stepper__item is-current" id="stepper-step-consent">
+            <button type="button" class="wizard-stepper__btn" data-step="consent" aria-current="step">
+              <span class="wizard-stepper__num">1</span>
+              <span class="wizard-stepper__label">Permission</span>
+            </button>
+          </li>
+          <li class="wizard-stepper__item" id="stepper-step-sample">
+            <button type="button" class="wizard-stepper__btn" data-step="sample">
+              <span class="wizard-stepper__num" id="stepper-sample-num">2</span>
+              <span class="wizard-stepper__label">Sample</span>
+            </button>
+          </li>
+          <li class="wizard-stepper__item" id="stepper-step-save">
+            <button type="button" class="wizard-stepper__btn" data-step="save">
+              <span class="wizard-stepper__num" id="stepper-save-num">3</span>
+              <span class="wizard-stepper__label">Save</span>
+            </button>
+          </li>
+        </ol>
+      </header>
+
+      <!-- Scrollable Body -->
+      <div class="wizard-modal__body" id="wizard-body">
+        <!-- Step 1: Permission Clip (Gemini Clone mode only) -->
+        <section class="wizard-step" id="wizard-step-consent" aria-label="Permission clip">
+          <div class="capture-step__head">
+            <div class="capture-step__title-group">
+              <h3 class="capture-step__label">Permission clip</h3>
+              <span class="capture-step__hint">~5s</span>
+            </div>
+            <span class="step-pill-status" id="gemini-consent-status">Not recorded</span>
+          </div>
+
+          <p class="capture-step__sub">Google requires the speaker to read this exact sentence word-for-word before cloning their voice.</p>
+
+          <div class="consent-lang-row">
+            <label for="consent-lang-select" class="consent-lang-label">Language</label>
+            <select id="consent-lang-select" class="lang-select lang-select--sm" aria-label="Consent phrase language">
+              <option value="en">English (Any accent)</option>
+              <option value="bn">বাংলা (Bengali)</option>
+              <option value="ar">العربية (Arabic)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+              <option value="ta">தமிழ் (Tamil)</option>
+              <option value="te">తెలుగు (Telugu)</option>
+              <option value="kn">ಕನ್ನಡ (Kannada)</option>
+              <option value="ml">മലയാളം (Malayalam)</option>
+              <option value="es">Español (Spanish)</option>
+              <option value="fr">Français (French)</option>
+              <option value="pt">Português (Portuguese)</option>
+              <option value="it">Italiano (Italian)</option>
+              <option value="nl">Nederlands (Dutch)</option>
+              <option value="pl">Polski (Polish)</option>
+              <option value="ru">Русский (Russian)</option>
+              <option value="tr">Türkçe (Turkish)</option>
+              <option value="id">Bahasa Indonesia</option>
+              <option value="vi">Tiếng Việt (Vietnamese)</option>
+              <option value="ja">日本語 (Japanese)</option>
+              <option value="ko">한국어 (Korean)</option>
+              <option value="zh">中文 (Mandarin)</option>
+            </select>
+          </div>
+
+          <div class="script-quote-wrap">
+            <blockquote class="consent-quote" id="consent-phrase-text">I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.</blockquote>
+            <button type="button" class="copy-btn copy-btn--xs" id="btn-copy-consent" title="Copy permission sentence">Copy</button>
+          </div>
+
+          <div class="capture-actions" id="consent-controls">
+            <button type="button" class="btn btn-capture" id="btn-record-consent">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+              <span id="btn-record-consent-label">Record</span>
+            </button>
+            <label class="btn btn-capture is-secondary" id="consent-dropzone" for="consent-file-upload" tabindex="0">
+              <input type="file" id="consent-file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" hidden />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span id="btn-upload-consent-label">Upload</span>
+            </label>
+          </div>
+
+          <!-- Consent Confirmation & Preview Card -->
+          <div class="clip-confirm-card" id="consent-confirm-card" hidden>
+            <div class="clip-confirm-card__top">
+              <span class="clip-confirm-card__badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>Permission clip ready</span>
+              </span>
+              <span class="preview-bar__duration" id="consent-preview-duration">00:00</span>
+            </div>
+            <div class="clip-confirm-card__player">
+              <button type="button" class="play-btn play-btn--sm" id="btn-play-consent-preview" aria-label="Preview permission clip">
+                <svg id="play-consent-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </button>
+              <span class="clip-confirm-card__label">Listen back to make sure every word is clear</span>
+            </div>
+            <audio id="consent-audio" preload="metadata" hidden></audio>
+          </div>
+        </section>
+
+        <!-- Step 2: Voice Sample (All engines) -->
+        <section class="wizard-step" id="wizard-step-sample" hidden aria-label="Voice sample">
+          <div class="capture-step__head">
+            <div class="capture-step__title-group">
+              <h3 class="capture-step__label">Voice sample</h3>
+              <span class="capture-step__hint" id="step1-meta">10–25s</span>
+            </div>
+            <span class="step-pill-status" id="gemini-ref-status">Not recorded</span>
+          </div>
+
+          <p class="capture-step__sub" id="sample-step-sub">Say anything naturally — no script needed.</p>
+
+          <div class="capture-actions" id="input-controls">
+            <button type="button" class="btn btn-capture" id="btn-record" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+              <span id="btn-record-label">Record</span>
+            </button>
+            <label class="btn btn-capture is-secondary is-disabled" id="dropzone" for="file-upload" tabindex="0">
+              <input type="file" id="file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" hidden />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span id="btn-upload-sample-label">Upload</span>
+            </label>
+          </div>
+
+          <!-- Sample Confirmation & Preview Card -->
+          <div class="clip-confirm-card" id="sample-confirm-card" hidden>
+            <div class="clip-confirm-card__top">
+              <span class="clip-confirm-card__badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>Voice sample ready</span>
+              </span>
+              <span class="preview-bar__duration" id="sample-preview-duration">00:00</span>
+            </div>
+            <div class="clip-confirm-card__player">
+              <button type="button" class="play-btn play-btn--sm" id="btn-play-sample-preview" aria-label="Preview recorded voice sample">
+                <svg id="play-sample-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </button>
+              <span class="clip-confirm-card__label" id="sample-preview-label">Recorded voice sample</span>
+            </div>
+            <p class="clip-confirm-card__note" id="wizard-sample-note" hidden></p>
+            <audio id="ref-audio" preload="metadata" hidden></audio>
+          </div>
+
+          <details class="sample-script-details" id="sample-script-details">
+            <summary class="sample-script-details__summary">Need something to read? (Optional)</summary>
+            <div class="calibration-inline" id="calibration-card">
+              <div class="calibration-inline__top">
+                <div role="tablist" aria-label="Sample script presets" class="cal-tabs">
+                  <button type="button" role="tab" id="tab-warm" aria-selected="true" aria-controls="panel-warm" tabindex="0" class="cal-tab is-active" data-prompt="warm">Warm</button>
+                  <button type="button" role="tab" id="tab-urgent" aria-selected="false" aria-controls="panel-urgent" tabindex="-1" class="cal-tab" data-prompt="urgent">Urgent</button>
+                  <button type="button" role="tab" id="tab-thanks" aria-selected="false" aria-controls="panel-thanks" tabindex="-1" class="cal-tab" data-prompt="thanks">Thanks</button>
+                </div>
+                <div class="calibration-inline__actions">
+                  <div class="cal-lang-toggle" id="sample-lang-toggle-fallback" role="group" aria-label="Script language" hidden>
+                    <button type="button" class="cal-lang-btn is-active" data-cal-lang="en" aria-pressed="true">EN</button>
+                    <button type="button" class="cal-lang-btn" data-cal-lang="bn" aria-pressed="false">বাংলা</button>
+                  </div>
+                  <button type="button" class="copy-btn copy-btn--xs" id="btn-copy-prompt" title="Copy sample script">
+                    <span>Copy</span>
+                  </button>
+                </div>
+              </div>
+
+              <div role="tabpanel" id="panel-warm" aria-labelledby="tab-warm" class="cal-panel">
+                <p>“Every single contribution brings clean water closer to families who have walked miles for it today. When we come together with open hands, small gifts turn into lasting change. Thank you for standing beside our community when it matters most.”</p>
+              </div>
+              <div role="tabpanel" id="panel-urgent" aria-labelledby="tab-urgent" class="cal-panel" hidden>
+                <p>“Winter storms have displaced hundreds of families across the valley this week. Our mobile clinics need emergency medical supplies and warm blankets before Friday. Please give what you can tonight so no neighbor is left waiting.”</p>
+              </div>
+              <div role="tabpanel" id="panel-thanks" aria-labelledby="tab-thanks" class="cal-panel" hidden>
+                <p>“Because of your generosity last month, three neighborhood classrooms now have reliable electricity and books. Every meal served and every lesson taught carries your kindness forward. From all of us on the ground, thank you.”</p>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- Shared Active Microphone Recording Panel -->
+        <section class="recording-panel" id="recording-panel" hidden aria-live="polite">
+          <div class="recording-panel__top">
+            <div class="recording-panel__status">
+              <span class="recording-dot" aria-hidden="true"></span>
+              <span id="rec-status-label">Recording…</span>
+            </div>
+            <span class="recording-panel__timer" id="rec-timer">00:00 / 00:15</span>
+          </div>
+
+          <div class="rec-prompt-box" id="rec-prompt-box" hidden>
+            <p class="rec-prompt-text" id="rec-prompt-text"></p>
+          </div>
+
+          <div class="live-meter" id="live-meter" aria-hidden="true"></div>
+
+          <button type="button" class="btn btn-recording-stop" id="btn-stop-record">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" />
+            </svg>
+            <span id="btn-stop-record-label">Stop Recording</span>
+          </button>
+        </section>
+
+        <!-- Step 3: Name & Save -->
+        <section class="wizard-step" id="wizard-step-save" hidden aria-label="Name and save voice">
+          <div>
+            <h3 class="capture-step__label">Name &amp; save voice</h3>
+            <p class="capture-step__sub wizard-save-desc" id="wizard-save-desc">Saved to your Gemini voice studio.</p>
+          </div>
+
+          <div class="wizard-summary">
+            <div class="wizard-summary__row" id="wizard-summary-consent">
+              <span class="wizard-summary__left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span class="wizard-summary__name">Permission clip</span>
+                <span class="wizard-summary__dur" id="wizard-summary-consent-dur">0.0s</span>
+              </span>
+              <button type="button" class="wizard-summary__edit" id="btn-edit-consent">Change</button>
+            </div>
+            <div class="wizard-summary__row" id="wizard-summary-sample">
+              <span class="wizard-summary__left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span class="wizard-summary__name">Voice sample</span>
+                <span class="wizard-summary__dur" id="wizard-summary-sample-dur">0.0s</span>
+              </span>
+              <button type="button" class="wizard-summary__edit" id="btn-edit-sample">Change</button>
+            </div>
+          </div>
+
+          <div class="modal__field">
+            <label for="gemini-voice-name" class="field-label">Voice name</label>
+            <input type="text" id="gemini-voice-name" class="text-input" placeholder="e.g. Rahim, Zaina, Campaign Host" maxlength="40" />
+          </div>
+        </section>
+
+        <!-- Voice Design / Remix Panel (Gemini Design tab only) -->
+        <section class="design-panel" id="gemini-design-panel" hidden aria-label="Design a voice">
+          <p class="design-panel__hint">Describe any voice, age, tone, or accent — no recording needed.</p>
+          <div class="design-chips" role="group" aria-label="Quick voice ideas">
+            <button type="button" class="style-chip design-chip" data-prompt="Warm, empathetic British narrator in their mid-30s with a soft London accent and unhurried, heartfelt charity storytelling tone.">British Warm</button>
+            <button type="button" class="style-chip design-chip" data-prompt="Sincere, unscripted Bangladeshi-accented English speaker in their 30s, speaking from the heart with gentle natural pauses.">Bangladeshi EN</button>
+            <button type="button" class="style-chip design-chip" data-prompt="Calm, warm Pakistani Urdu-accented English speaker in their 40s with clear, grounded pacing and sincere emotion.">Pakistani / Urdu</button>
+            <button type="button" class="style-chip design-chip" data-prompt="Friendly Scottish charity host in their late 40s with a slight warm gravel and approachable conversational rhythm.">Scottish</button>
+            <button type="button" class="style-chip design-chip" data-prompt="Deep, respectful Arabic-accented storyteller with calm warmth, clear enunciation, and measured humanitarian tone.">Arabic</button>
+            <button type="button" class="style-chip design-chip" data-prompt="Warm, confident Nigerian-accented English narrator in their 30s with expressive clarity and sincere community presence.">Nigerian EN</button>
+          </div>
+          <div class="modal__field">
+            <label for="design-voice-prompt" class="field-label">Voice description</label>
+            <textarea id="design-voice-prompt" class="text-input design-textarea" rows="3" maxlength="500" placeholder="Describe any voice &amp; accent — e.g. Warm 40-year-old British-Pakistani speaker with a calm Northern English accent…"></textarea>
+          </div>
+          <div class="design-options-row">
+            <label class="design-option-field">
+              <span class="sr-only">Voice gender</span>
+              <select id="design-gender-select" class="lang-select" aria-label="Voice gender">
+                <option value="">Any gender</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="neutral">Neutral</option>
+              </select>
+            </label>
+            <label class="design-option-field">
+              <span class="sr-only">Base voice to remix</span>
+              <select id="design-remix-select" class="lang-select" aria-label="Base voice to remix">
+                <option value="">Brand new voice</option>
+              </select>
+            </label>
+          </div>
+          <div class="modal__field">
+            <label for="design-voice-name" class="field-label">Voice name</label>
+            <input type="text" id="design-voice-name" class="text-input" placeholder="e.g. Scottish Host" maxlength="40" />
+          </div>
+        </section>
+
+        <!-- Inline Wizard Feedback -->
+        <div class="clone-feedback" id="wizard-feedback" hidden>
+          <span class="clone-status" id="wizard-status" role="status" aria-live="polite"></span>
+        </div>
       </div>
 
-      <footer class="modal__footer">
-        <button type="button" class="btn btn-cancel" id="save-cancel">Cancel</button>
-        <button type="button" class="btn btn-primary" id="save-confirm">Save Voice</button>
+      <!-- Fixed Bottom Footer -->
+      <footer class="wizard-modal__footer">
+        <p class="wizard-step-hint" id="wizard-step-hint">Record or upload the permission sentence above to continue.</p>
+        <div class="wizard-footer-actions">
+          <div class="wizard-footer-actions__left">
+            <button type="button" class="btn btn-cancel" id="wizard-btn-cancel">Cancel</button>
+            <button type="button" class="btn btn-cancel" id="wizard-btn-back" hidden>← Back</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="wizard-btn-next" disabled>Confirm &amp; Next →</button>
+          <button type="button" class="btn btn-primary" id="btn-gemini-replicate" hidden disabled>Save Voice</button>
+          <button type="button" class="btn btn-primary" id="btn-gemini-design" hidden>Create Voice</button>
+        </div>
       </footer>
     </section>
   </div>
