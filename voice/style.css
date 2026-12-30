@@ -638,7 +638,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 1;
   min-width: 0;
+  min-height: 0;
 }
 
 .voices-section__header {
@@ -669,9 +671,19 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 340px;
+  max-height: 520px;
   overflow-y: auto;
   padding-right: 2px;
+}
+
+.voices-section:has(.prebuilt-group[open]) .voice-list {
+  max-height: 220px;
+}
+
+@media (max-width: 960px) {
+  .voice-list {
+    max-height: 320px;
+  }
 }
 
 .voice-list.is-disabled {
@@ -2280,6 +2292,8 @@ button.status-pill[aria-expanded="true"] .status-pill__chevron {
   flex-direction: column;
   gap: 8px;
   margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
 }
 
 .prebuilt-group__summary {
