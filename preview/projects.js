@@ -1,7 +1,4 @@
-/* ==========================================================================
-   ARCHIVE FILTER CONTROLLER — Obsidian Documentary Preview (v20)
-   ========================================================================== */
-
+/* Quiet Hardware Lab — Archive Filter Controller (v25) */
 (function initArchiveController() {
   if (typeof window === "undefined") return;
 
@@ -10,7 +7,7 @@
 
   const initArchiveFilter = () => {
     if (initialized) return;
-    const buttons = Array.from(document.querySelectorAll(".archive-controls .filter-btn[data-filter]"));
+    const buttons = Array.from(document.querySelectorAll(".archive-controls .tab-btn[data-filter]"));
     const rows = Array.from(document.querySelectorAll("#archive-list .archive-row"));
     if (!buttons.length || !rows.length) return;
     initialized = true;
@@ -30,21 +27,19 @@
         if (window.gsap && !prefersReducedMotion && shown.length) {
           window.gsap.fromTo(
             shown,
-            { opacity: 0, y: 12 },
+            { opacity: 0, y: 10 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.34,
-              stagger: 0.03,
-              ease: "power2.out",
+              duration: 0.45,
+              stagger: 0.035,
+              ease: "power3.out",
               clearProps: "transform,opacity"
             }
           );
         }
 
-        if (window.ScrollTrigger && typeof window.ScrollTrigger.refresh === "function") {
-          window.ScrollTrigger.refresh();
-        }
+        window.ScrollTrigger?.refresh?.();
         window.__LENIS__?.resize?.();
       });
     });
