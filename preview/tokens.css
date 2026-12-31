@@ -1,94 +1,21 @@
-/* ==========================================================================
-   DESIGN TOKENS: Obsidian Documentary — Muhammad Hurzuk Portfolio (2026)
-   Source: Stitch Design System Specification
-   ========================================================================== */
-
+/* Quiet Hardware Lab — Design Tokens (v24 Design Loop) */
 :root {
-  /* Obsidian Surfaces & Tiers */
-  --bg-canvas: #07080A;
-  --bg-surface: #11151B;
-  --bg-surface-hover: #161B23;
-  --bg-glass: rgba(7, 8, 10, 0.84);
+  --bg-canvas: #08090B;
+  --bg-surface: #0E1014;
+  --ink-primary: #F5F6F7;
+  --ink-secondary: rgba(245, 246, 247, 0.86);
+  --ink-muted: rgba(245, 246, 247, 0.56);
+  --border-hairline: rgba(245, 246, 247, 0.16);
+  --border-cta: rgba(245, 246, 247, 0.68);
+  --border-cta-hover: #F5F6F7;
+  --fill-cta-hover: rgba(245, 246, 247, 0.08);
 
-  /* Ink & Typography Colors */
-  --text-primary: #EAECEF;
-  --text-secondary: #7B8491;
-  --text-muted: #5A626E;
-  --on-surface-variant: #8D9199;
-  --secondary: #C3C6CF;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
 
-  /* 1px Architectural Hairlines */
-  --border-hairline: rgba(255, 255, 255, 0.10);
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.22);
-  --outline-solid: #2D3137;
-  --outline-variant: #181C22;
-
-  /* Single Focal Accent — Warm Amber */
-  --accent-amber: #E8A85A;
-  --accent-amber-ink: #07080A;
-  --accent-amber-soft: rgba(232, 168, 90, 0.12);
-  --accent-amber-border: rgba(232, 168, 90, 0.42);
-  --primary-container: #472A00;
-  --on-primary-container: #FFDDB9;
-
-  /* Semantic Status Tokens */
-  --success: #4ADE80;
-  --on-success: #052E16;
-  --error: #FF5449;
-  --on-error: #410002;
-
-  /* Font Families */
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-sans: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  /* Type Scale */
-  --text-xs: 0.75rem;      /* 12px: mono pills, labels */
-  --text-sm: 0.8125rem;    /* 13px: specs, tables, mono-md */
-  --text-base: 0.9375rem;  /* 15px: body-md */
-  --text-lg: 1.0625rem;    /* 17px: body-lg */
-  --text-xl: 1.5rem;       /* 24px: headline-md */
-  --text-2xl: clamp(2rem, 3.6vw, 3rem);         /* display-md */
-  --text-hero: clamp(3.1rem, 7.6vw, 6.8rem);    /* hero display */
-
-  /* Spacing Rhythm (4px / 8px base) */
-  --gutter-xs: 0.25rem;  /* 4px */
-  --gutter-sm: 0.5rem;   /* 8px */
-  --gutter-md: 1rem;     /* 16px */
-  --gutter-lg: 1.5rem;   /* 24px */
-  --gutter-xl: 2rem;     /* 32px */
-  --section-sm: 4rem;    /* 64px */
-  --section-lg: 6rem;    /* 96px */
-  --page-margin: 1.5rem; /* 24px */
-
-  /* Layout */
-  --container-max: 1360px;
-  --gutter: clamp(1.5rem, 3.5vw, 3rem);
-  --nav-height: 68px;
-
-  /* Crisp Technical Radii */
-  --radius-none: 0px;
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-default: 6px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-full: 9999px;
-
-  /* Motion Timing Curves */
-  --ease-state: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-hero: cubic-bezier(0.215, 0.61, 0.355, 1);
-  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
-  --ease-magnetic: cubic-bezier(0.25, 1, 0.5, 1);
-  --dur-fast: 150ms;
-  --dur-surface: 450ms;
-  --dur-hero: 750ms;
-
-  /* Layering */
-  --z-base: 1;
-  --z-sticky: 30;
-  --z-nav: 60;
-  --z-grain: 90;
-  --z-skip: 100;
+  --inset-y: 44px;
+  --inset-x: 48px;
+  --ease-film: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-enter: 750ms;
+  --dur-hover: 450ms;
 }
