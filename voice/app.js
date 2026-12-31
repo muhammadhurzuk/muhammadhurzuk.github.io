@@ -432,6 +432,7 @@ class VoiceStudio {
 
       geminiDesignPanel: document.getElementById("gemini-design-panel"),
       designVoicePrompt: document.getElementById("design-voice-prompt"),
+      designPromptCount: document.getElementById("design-prompt-count"),
       designGenderSelect: document.getElementById("design-gender-select"),
       designRemixSelect: document.getElementById("design-remix-select"),
       designVoiceName: document.getElementById("design-voice-name"),
@@ -735,11 +736,13 @@ class VoiceStudio {
           c.classList.toggle("is-selected", c === chip);
         });
         this.el.designVoicePrompt.value = chip.dataset.prompt || "";
+        this.updateDesignPromptCount();
         if (!this.el.designVoiceName.value.trim()) {
           this.el.designVoiceName.value = chip.textContent.trim();
         }
       });
     });
+    this.el.designVoicePrompt?.addEventListener("input", () => this.updateDesignPromptCount());
     this.el.btnGeminiDesign?.addEventListener("click", () => this.createGeminiDesignedVoice());
 
     // Searchable 2,150+ Studio Voice Library filters (stable DOM)
@@ -2190,6 +2193,13 @@ class VoiceStudio {
     }
   }
 
+  updateDesignPromptCount() {
+    if (!this.el.designVoicePrompt || !this.el.designPromptCount) return;
+    const len = this.el.designVoicePrompt.value.length;
+    const max = Number(this.el.designVoicePrompt.getAttribute("maxlength")) || 2000;
+    this.el.designPromptCount.textContent = `${len.toLocaleString()} / ${max.toLocaleString()}`;
+  }
+
   async createGeminiDesignedVoice() {
     if (!this.geminiUrl) return;
     const prompt = this.el.designVoicePrompt.value.trim();
@@ -2244,6 +2254,7 @@ class VoiceStudio {
       }
       this.el.designVoiceName.value = "";
       this.el.designVoicePrompt.value = "";
+      this.updateDesignPromptCount();
       this.el.designRemixSelect.value = "";
       this.el.geminiDesignPanel?.querySelectorAll(".design-chip").forEach((c) => {
         c.classList.remove("is-selected");
