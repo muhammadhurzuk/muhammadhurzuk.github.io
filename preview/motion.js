@@ -6,7 +6,7 @@
 
   window.__PREVIEW_DOC__ = {
     theme: "kinetic-editorial-hybrid",
-    version: "v26-hybrid"
+    version: "v27-inter-tight"
   };
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
