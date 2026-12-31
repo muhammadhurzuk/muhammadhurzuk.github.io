@@ -1,21 +1,42 @@
-/* Quiet Hardware Lab — Design Tokens (v24 Design Loop) */
+/* Kinetic Editorial Hybrid — Design Tokens (v26) */
 :root {
-  --bg-canvas: #08090B;
-  --bg-surface: #0E1014;
-  --ink-primary: #F5F6F7;
-  --ink-secondary: rgba(245, 246, 247, 0.86);
-  --ink-muted: rgba(245, 246, 247, 0.56);
-  --border-hairline: rgba(245, 246, 247, 0.16);
-  --border-cta: rgba(245, 246, 247, 0.68);
-  --border-cta-hover: #F5F6F7;
-  --fill-cta-hover: rgba(245, 246, 247, 0.08);
+  /* Light Architectural Surfaces (OFF+BRAND / TinyWins) */
+  --bg-stone: #E5E4E0;
+  --bg-paper: #F5F4F0;
+  --bg-stone-soft: rgba(229, 228, 224, 0.84);
+  --ink: #16171A;
+  --ink-muted: #5C5B57;
+  --ink-faint: #8A8882;
+  --hairline: rgba(22, 23, 26, 0.14);
+  --hairline-strong: rgba(22, 23, 26, 0.28);
 
-  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  /* Obsidian Cinema Stage (Shader 3D Filmstrip) */
+  --bg-cinema: #0A0B0E;
+  --bg-cinema-elevated: #12141A;
+  --cinema-ink: #F5F6F7;
+  --cinema-muted: #A1A6B0;
+  --cinema-faint: #6D7380;
+  --cinema-hairline: rgba(255, 255, 255, 0.12);
+  --cinema-hairline-strong: rgba(255, 255, 255, 0.26);
 
-  --inset-y: 44px;
-  --inset-x: 48px;
-  --ease-film: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-enter: 750ms;
-  --dur-hover: 450ms;
+  /* Iridescent Orb Accents (living gradient highlights) */
+  --orb-peach: #F6A88A;
+  --orb-amber: #F5D47A;
+  --orb-coral: #F28BA5;
+  --orb-sky: #8AC8F2;
+  --orb-iris: #B9A3F0;
+
+  /* Typography */
+  --font-serif: "STIX Two Text", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout & Motion */
+  --shell-max: 1360px;
+  --shell-pad: clamp(20px, 4vw, 48px);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }

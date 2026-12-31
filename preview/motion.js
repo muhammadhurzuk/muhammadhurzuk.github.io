@@ -1,33 +1,239 @@
-/* Quiet Hardware Lab — Full 5-Beat Motion Engine (v25) */
+/* ==========================================================================
+   KINETIC EDITORIAL HYBRID — Living Ambient Orb & Flowing Motion Engine (v26)
+   ========================================================================== */
 (function initPreviewMotion() {
   if (typeof window === "undefined") return;
 
   window.__PREVIEW_DOC__ = {
-    theme: "quiet-hardware-lab",
-    version: "v25-full"
+    theme: "kinetic-editorial-hybrid",
+    version: "v26-hybrid"
   };
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let booted = false;
 
+  // Persistent OFF+BRAND-style iridescent living orb rendered on a lightweight 2D canvas
+  const initAmbientOrb = () => {
+    const canvas = document.getElementById("ambient-orb-canvas");
+    const ring = document.getElementById("ambient-orbit-ring");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const state = {
+      x: 0.56,
+      y: 0.34,
+      rScale: 1.0,
+      alpha: 0.92,
+      mx: 0,
+      my: 0,
+      tmx: 0,
+      tmy: 0,
+      t: 0,
+      ringRot: 0
+    };
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+      canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        state.tmx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        state.tmy = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      },
+      { passive: true }
+    );
+
+    const draw = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      state.mx += (state.tmx - state.mx) * 0.045;
+      state.my += (state.tmy - state.my) * 0.045;
+      if (!prefersReducedMotion) state.t += 0.008;
+
+      const baseR = Math.min(w, h) * (w < 768 ? 0.38 : 0.33) * state.rScale;
+      const cx = w * state.x + state.mx * 26;
+      const cy = h * state.y + state.my * 20;
+
+      ctx.save();
+      ctx.globalAlpha = state.alpha;
+
+      // Soft ambient outer bloom
+      const halo = ctx.createRadialGradient(cx, cy, baseR * 0.4, cx, cy, baseR * 1.48);
+      halo.addColorStop(0, "rgba(246, 168, 138, 0.24)");
+      halo.addColorStop(0.55, "rgba(138, 200, 242, 0.14)");
+      halo.addColorStop(1, "rgba(229, 228, 224, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * 1.48, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clip sphere body
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Base pearl shell
+      const base = ctx.createRadialGradient(
+        cx - baseR * 0.28,
+        cy - baseR * 0.3,
+        baseR * 0.08,
+        cx,
+        cy,
+        baseR * 1.08
+      );
+      base.addColorStop(0, "#FFF9F2");
+      base.addColorStop(0.52, "#F6D9CD");
+      base.addColorStop(1, "#D8D2EC");
+      ctx.fillStyle = base;
+      ctx.fillRect(cx - baseR, cy - baseR, baseR * 2, baseR * 2);
+
+      // Orbiting iridescent internal color lobes
+      const lobes = [
+        { ang: state.t * 0.9, dist: 0.42, rad: 0.92, col: "rgba(246, 168, 138, 0.72)" }, // peach
+        { ang: state.t * 0.7 + 2.1, dist: 0.46, rad: 0.88, col: "rgba(245, 212, 122, 0.68)" }, // amber
+        { ang: -state.t * 0.8 + 3.9, dist: 0.48, rad: 0.86, col: "rgba(138, 200, 242, 0.72)" }, // sky
+        { ang: state.t * 0.6 + 5.1, dist: 0.44, rad: 0.78, col: "rgba(242, 139, 165, 0.56)" } // coral
+      ];
+      lobes.forEach((l) => {
+        const lx = cx + Math.cos(l.ang) * baseR * l.dist + state.mx * 18;
+        const ly = cy + Math.sin(l.ang * 1.1) * baseR * l.dist + state.my * 14;
+        const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, baseR * l.rad);
+        g.addColorStop(0, l.col);
+        g.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - baseR, cy - baseR, baseR * 2, baseR * 2);
+      });
+
+      // Soft 3D specular highlight & rim shading
+      const spec = ctx.createRadialGradient(
+        cx - baseR * 0.34,
+        cy - baseR * 0.36,
+        baseR * 0.04,
+        cx - baseR * 0.25,
+        cy - baseR * 0.28,
+        baseR * 0.62
+      );
+      spec.addColorStop(0, "rgba(255, 255, 255, 0.78)");
+      spec.addColorStop(0.55, "rgba(255, 255, 255, 0.12)");
+      spec.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = spec;
+      ctx.fillRect(cx - baseR, cy - baseR, baseR * 2, baseR * 2);
+
+      const rim = ctx.createRadialGradient(cx, cy, baseR * 0.72, cx, cy, baseR);
+      rim.addColorStop(0, "rgba(22, 23, 26, 0)");
+      rim.addColorStop(1, "rgba(22, 23, 26, 0.08)");
+      ctx.fillStyle = rim;
+      ctx.fillRect(cx - baseR, cy - baseR, baseR * 2, baseR * 2);
+      ctx.restore();
+
+      if (ring) {
+        ring.style.transform = `translate(calc(-50% + ${((state.x - 0.5) * 34 + state.mx * 10).toFixed(1)}vw), calc(-50% + ${((state.y - 0.5) * 26 + state.my * 8).toFixed(1)}vh)) rotate(${(state.ringRot + state.t * 4).toFixed(2)}deg)`;
+      }
+
+      if (!prefersReducedMotion) {
+        window.requestAnimationFrame(draw);
+      }
+    };
+
+    window.__AMBIENT_ORB__ = { state, draw };
+    draw();
+    return state;
+  };
+
+  // Smooth GSAP Engineering Notes Accordion
+  const initEngNotesAccordion = (gsapLib) => {
+    document.querySelectorAll("details.eng-notes").forEach((details) => {
+      const summary = details.querySelector(".eng-notes-summary");
+      const body = details.querySelector(".eng-notes-body");
+      const scanline = details.querySelector(".eng-notes-scanline");
+      const blocks = Array.from(details.querySelectorAll(".eng-note-block"));
+      if (!summary || !body) return;
+
+      let animating = false;
+      summary.addEventListener("click", (e) => {
+        if (prefersReducedMotion || !gsapLib) return;
+        e.preventDefault();
+        if (animating) return;
+        animating = true;
+
+        if (!details.open) {
+          details.open = true;
+          const targetH = body.scrollHeight;
+          gsapLib.fromTo(
+            body,
+            { height: 0, opacity: 0 },
+            {
+              height: targetH,
+              opacity: 1,
+              duration: 0.44,
+              ease: "power3.out",
+              onComplete: () => {
+                body.style.height = "auto";
+                animating = false;
+                window.ScrollTrigger?.refresh?.();
+                window.__LENIS__?.resize?.();
+              }
+            }
+          );
+          if (scanline) {
+            gsapLib.fromTo(scanline, { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: "power2.out" });
+          }
+          if (blocks.length) {
+            gsapLib.fromTo(
+              blocks,
+              { opacity: 0, y: 8 },
+              { opacity: 1, y: 0, duration: 0.36, stagger: 0.055, delay: 0.08, ease: "power2.out" }
+            );
+          }
+        } else {
+          gsapLib.to(body, {
+            height: 0,
+            opacity: 0,
+            duration: 0.28,
+            ease: "power2.in",
+            onComplete: () => {
+              details.open = false;
+              body.style.height = "";
+              body.style.opacity = "";
+              animating = false;
+              window.ScrollTrigger?.refresh?.();
+              window.__LENIS__?.resize?.();
+            }
+          });
+        }
+      });
+    });
+  };
+
   const boot = () => {
     if (booted || !document.getElementById("hero-headline")) return;
     booted = true;
 
-    requestAnimationFrame(() => {
-      document.documentElement.classList.add("is-ready");
-    });
+    const orbState = initAmbientOrb();
+    const header = document.getElementById("site-header");
+    const cinemaBand = document.getElementById("gallery");
 
-    // Header scroll backing (transparent over Hero, frosted obsidian below)
-    const header = document.querySelector(".site-header");
-    const syncHeader = () => {
-      if (!header) return;
-      header.classList.toggle("is-scrolled", window.scrollY > 72);
+    // Flip floating pill header to dark glass over the obsidian cinema band
+    const syncHeaderTheme = () => {
+      if (!header || !cinemaBand) return;
+      const rect = cinemaBand.getBoundingClientRect();
+      const overCinema = rect.top <= 72 && rect.bottom >= 72;
+      header.classList.toggle("is-dark", overCinema);
     };
-    syncHeader();
-    window.addEventListener("scroll", syncHeader, { passive: true });
+    syncHeaderTheme();
+    window.addEventListener("scroll", syncHeaderTheme, { passive: true });
 
-    // Mobile drawer + secondary Lock Preview button
+    // Mobile drawer
     const menuBtn = document.getElementById("nav-menu-btn");
     const mobileMenu = document.getElementById("mobile-menu");
     if (menuBtn && mobileMenu) {
@@ -49,24 +255,16 @@
     const mobileLock = document.getElementById("preview-lock-btn-mobile");
     if (mobileLock) {
       mobileLock.addEventListener("click", () => {
-        try {
-          window.sessionStorage.removeItem("mh_preview_pass");
-        } catch {
-          // ignore
-        }
+        try { window.sessionStorage.removeItem("mh_preview_pass"); } catch {}
         window.location.reload();
       });
     }
 
-    // Hero video
+    // Play hero video cleanly
     const heroVideo = document.getElementById("hero-video");
-    if (heroVideo) {
-      if (prefersReducedMotion) {
-        heroVideo.pause();
-      } else {
-        const p = heroVideo.play();
-        if (p && typeof p.catch === "function") p.catch(() => {});
-      }
+    if (heroVideo && !prefersReducedMotion) {
+      const p = heroVideo.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
     }
 
     // Lazy video playback via IntersectionObserver
@@ -85,17 +283,17 @@
             }
           });
         },
-        { rootMargin: "260px 0px", threshold: 0.01 }
+        { rootMargin: "320px 0px", threshold: 0.01 }
       );
       lazyVideos.forEach((vid) => obs.observe(vid));
     }
 
-    if (prefersReducedMotion) return;
-
     const gsapLib = window.gsap;
     const ScrollTriggerLib = window.ScrollTrigger;
     const LenisLib = window.Lenis;
-    if (!gsapLib || !ScrollTriggerLib) return;
+
+    initEngNotesAccordion(gsapLib);
+    if (prefersReducedMotion || !gsapLib || !ScrollTriggerLib) return;
 
     gsapLib.registerPlugin(ScrollTriggerLib);
 
@@ -107,13 +305,13 @@
         smoothWheel: true
       });
       lenis.on("scroll", ScrollTriggerLib.update);
-      lenis.on("scroll", syncHeader);
+      lenis.on("scroll", syncHeaderTheme);
       gsapLib.ticker.add((time) => lenis.raf(time * 1000));
       gsapLib.ticker.lagSmoothing(0);
     }
     window.__LENIS__ = lenis;
 
-    // Smooth internal anchor navigation
+    // Smooth internal anchors
     document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
       anchor.addEventListener("click", (e) => {
         const href = anchor.getAttribute("href");
@@ -121,156 +319,89 @@
         const target = href === "#top" ? document.body : document.querySelector(href);
         if (!target) return;
         e.preventDefault();
-        if (lenis) {
-          lenis.scrollTo(href === "#top" ? 0 : target, { offset: href === "#top" ? 0 : -16 });
-        } else if (href === "#top") {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        } else {
-          target.scrollIntoView({ behavior: "smooth" });
+        if (lenis) lenis.scrollTo(href === "#top" ? 0 : target, { offset: href === "#top" ? 0 : -64 });
+        else target.scrollIntoView({ behavior: "smooth" });
+      });
+    });
+
+    // Subtle Hero entrance (starts readable so nothing ever feels hidden)
+    gsapLib.fromTo(
+      "[data-hero-reveal]",
+      { opacity: 0.45, y: 18 },
+      { opacity: 1, y: 0, duration: 0.65, stagger: 0.07, ease: "power3.out", clearProps: "transform,opacity" }
+    );
+
+    // Persistent Orb scroll-linked journey across ALL sections
+    if (orbState) {
+      gsapLib
+        .timeline({
+          scrollTrigger: {
+            trigger: "#main-content",
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.8
+          }
+        })
+        .to(orbState, { x: 0.14, y: 0.42, rScale: 1.18, alpha: 0.52, ringRot: 36, ease: "none" })
+        .to(orbState, { x: 0.84, y: 0.36, rScale: 0.96, alpha: 0.92, ringRot: 78, ease: "none" })
+        .to(orbState, { x: 0.18, y: 0.62, rScale: 1.08, alpha: 0.86, ringRot: 122, ease: "none" })
+        .to(orbState, { x: 0.78, y: 0.5, rScale: 1.24, alpha: 0.9, ringRot: 168, ease: "none" });
+    }
+
+    // Flowing Hero film depth scale
+    const heroFilm = document.getElementById("hero-film-frame");
+    if (heroFilm) {
+      gsapLib.fromTo(
+        heroFilm,
+        { scale: 1, y: 0 },
+        {
+          scale: 0.965,
+          y: -18,
+          ease: "none",
+          scrollTrigger: { trigger: heroFilm, start: "top 60%", end: "bottom top", scrub: 0.6 }
         }
-      });
-    });
+      );
+    }
 
-    // Active nav highlight
-    gsapLib.utils.toArray('.nav-link[href^="#"]').forEach((link) => {
-      const target = document.querySelector(link.getAttribute("href"));
-      if (!target) return;
-      ScrollTriggerLib.create({
-        trigger: target,
-        start: "top 48%",
-        end: "bottom 48%",
-        toggleClass: { targets: link, className: "is-active" }
-      });
-    });
-
-    // Deliberate unidirectional chapter / plate reveals (700ms ease-out)
-    const reveals = gsapLib.utils.toArray("[data-plate-reveal]");
-    reveals.forEach((el) => {
+    // Anti-blank-screen flowing reveals (always starts visible >= 0.35 opacity!)
+    document.querySelectorAll("[data-flow-reveal]").forEach((el) => {
       gsapLib.fromTo(
         el,
-        { opacity: 0, y: 18 },
+        { opacity: 0.38, y: 20 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.72,
+          duration: 0.55,
           ease: "power3.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
             trigger: el,
-            start: "top 88%",
-            once: true
+            start: "top 95%",
+            once: true,
+            fastScrollEnd: true
           }
         }
       );
     });
 
-    // Smooth GSAP accordion for Engineering Notes drawer
-    const engNotes = document.querySelector(".eng-notes");
-    if (engNotes) {
-      const summary = engNotes.querySelector(".eng-notes-summary");
-      const body = engNotes.querySelector(".eng-notes-body");
-      const chevron = engNotes.querySelector(".eng-notes-chevron");
-      const scanline = engNotes.querySelector(".eng-notes-scanline");
-      const blocks = gsapLib.utils.toArray(".eng-note-block", engNotes);
-
-      if (summary && body) {
-        engNotes.classList.add("is-js-animated");
-        let activeTl = null;
-        let isExpanded = engNotes.open;
-
-        summary.addEventListener("click", (e) => {
-          e.preventDefault();
-          if (activeTl) {
-            activeTl.kill();
-            activeTl = null;
-          }
-
-          if (!isExpanded) {
-            isExpanded = true;
-            const wasOpen = engNotes.open;
-            const startHeight = wasOpen ? body.offsetHeight : 0;
-
-            engNotes.open = true;
-            engNotes.classList.add("is-open");
-
-            gsapLib.set(body, { height: "auto", overflow: "hidden" });
-            const targetHeight = body.scrollHeight;
-            gsapLib.set(body, { height: startHeight, overflow: "hidden" });
-
-            if (!wasOpen) gsapLib.set(blocks, { opacity: 0, y: 12 });
-
-            activeTl = gsapLib.timeline({
-              onComplete: () => {
-                gsapLib.set(body, { height: "auto", overflow: "visible" });
-                gsapLib.set(blocks, { clearProps: "transform,opacity" });
-                ScrollTriggerLib.refresh();
-                if (lenis) lenis.resize();
-                activeTl = null;
-              }
-            });
-
-            activeTl.to(body, { height: targetHeight, duration: 0.5, ease: "power3.out" }, 0);
-            if (chevron) activeTl.to(chevron, { rotation: 180, duration: 0.45, ease: "power3.out" }, 0);
-            if (scanline) {
-              activeTl.fromTo(
-                scanline,
-                { scaleX: 0, opacity: 0.9 },
-                { scaleX: 1, opacity: 0.72, duration: 0.55, ease: "power3.out" },
-                0.04
-              );
-            }
-            if (blocks.length) {
-              activeTl.to(blocks, { opacity: 1, y: 0, duration: 0.45, stagger: 0.06, ease: "power3.out" }, 0.08);
-            }
-          } else {
-            isExpanded = false;
-            engNotes.classList.remove("is-open");
-
-            const startHeight = body.offsetHeight;
-            gsapLib.set(body, { height: startHeight, overflow: "hidden" });
-
-            activeTl = gsapLib.timeline({
-              onComplete: () => {
-                engNotes.open = false;
-                gsapLib.set(body, { clearProps: "height,overflow" });
-                gsapLib.set(blocks, { clearProps: "transform,opacity" });
-                if (scanline) gsapLib.set(scanline, { scaleX: 0, opacity: 0 });
-                ScrollTriggerLib.refresh();
-                if (lenis) lenis.resize();
-                activeTl = null;
-              }
-            });
-
-            if (blocks.length) {
-              activeTl.to(
-                blocks,
-                { opacity: 0, y: -6, duration: 0.22, stagger: { each: 0.03, from: "end" }, ease: "power2.in" },
-                0
-              );
-            }
-            if (scanline) activeTl.to(scanline, { scaleX: 0, opacity: 0, duration: 0.28, ease: "power2.in" }, 0);
-            if (chevron) activeTl.to(chevron, { rotation: 0, duration: 0.45, ease: "power2.inOut" }, 0.02);
-            activeTl.to(body, { height: 0, duration: 0.45, ease: "power3.inOut" }, 0.06);
-          }
-        });
-      }
-    }
-
-    // Post-unlock ScrollTrigger measurement
-    requestAnimationFrame(() => {
-      ScrollTriggerLib.refresh();
-      if (lenis) lenis.resize();
-    });
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        ScrollTriggerLib.refresh();
-        if (lenis) lenis.resize();
+    // Active nav highlight
+    const navLinks = Array.from(document.querySelectorAll(".site-nav .nav-link"));
+    ["gallery", "work", "experience", "archive", "contact"].forEach((id) => {
+      const sec = document.getElementById(id);
+      if (!sec) return;
+      ScrollTriggerLib.create({
+        trigger: sec,
+        start: "top 45%",
+        end: "bottom 45%",
+        onToggle: ({ isActive }) => {
+          navLinks.forEach((lnk) => {
+            if (lnk.getAttribute("href") === `#${id}`) lnk.classList.toggle("is-active", isActive);
+          });
+        }
       });
-    }
-    setTimeout(() => {
-      ScrollTriggerLib.refresh();
-      if (lenis) lenis.resize();
-    }, 300);
+    });
+
+    window.setTimeout(() => ScrollTriggerLib.refresh(), 250);
   };
 
   window.__INIT_OBSIDIAN_MOTION__ = boot;
