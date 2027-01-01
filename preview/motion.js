@@ -6,31 +6,38 @@
 
   window.__PREVIEW_DOC__ = {
     theme: "kinetic-editorial-hybrid",
-    version: "v27-inter-tight"
+    version: "v28-webgl-orb-reel"
   };
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let booted = false;
 
-  // Persistent OFF+BRAND-style iridescent living orb rendered on a lightweight 2D canvas
+  // Persistent OFF+BRAND-style iridescent living orb (WebGL 3D preferred, 2D canvas fallback)
   const initAmbientOrb = () => {
     const canvas = document.getElementById("ambient-orb-canvas");
     const ring = document.getElementById("ambient-orbit-ring");
-    if (!canvas) return;
+    if (!canvas) return null;
+
+    if (!prefersReducedMotion && typeof window.__CREATE_LIVING_ORB__ === "function") {
+      const webglOrb = window.__CREATE_LIVING_ORB__({ canvas, ring });
+      if (webglOrb) return webglOrb.state;
+    }
+
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return null;
 
     const state = {
-      x: 0.56,
-      y: 0.34,
-      rScale: 1.0,
-      alpha: 0.92,
+      x: 0.54,
+      y: 0.36,
+      rScale: 1.06,
+      alpha: 0.96,
       mx: 0,
       my: 0,
       tmx: 0,
       tmy: 0,
       t: 0,
-      ringRot: 0
+      ringRot: 0,
+      scrollVel: 0
     };
 
     const resize = () => {
@@ -145,7 +152,7 @@
       }
     };
 
-    window.__AMBIENT_ORB__ = { state, draw };
+    window.__AMBIENT_ORB__ = { state, isWebGL: false, draw };
     draw();
     return state;
   };
@@ -219,7 +226,44 @@
     if (booted || !document.getElementById("hero-headline")) return;
     booted = true;
 
-    const orbState = initAmbientOrb();
+    let orbState = initAmbientOrb();
+    let orbTimeline = null;
+    const bindOrbTimeline = (state) => {
+      if (!state || !window.gsap || !window.ScrollTrigger) return;
+      if (orbTimeline) orbTimeline.kill();
+      orbTimeline = window.gsap
+        .timeline({
+          scrollTrigger: {
+            trigger: "#main-content",
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.85,
+            onUpdate: (self) => {
+              state.scrollVel = self.getVelocity ? self.getVelocity() * 0.002 : 0;
+            }
+          }
+        })
+        .to(state, { x: 0.08, y: 0.44, rScale: 1.12, alpha: 0.38, ringRot: 36, ease: "none" })
+        .to(state, { x: 0.84, y: 0.38, rScale: 1.02, alpha: 0.94, ringRot: 78, ease: "none" })
+        .to(state, { x: 0.16, y: 0.52, rScale: 1.18, alpha: 0.92, ringRot: 122, ease: "none" })
+        .to(state, { x: 0.82, y: 0.34, rScale: 1.06, alpha: 0.88, ringRot: 162, ease: "none" })
+        .to(state, { x: 0.52, y: 0.58, rScale: 1.36, alpha: 0.86, ringRot: 204, ease: "none" });
+    };
+
+    // Upgrade cleanly if orb3d.js ES module finishes right after unlock
+    window.addEventListener("preview-orb3d-ready", () => {
+      if (prefersReducedMotion || window.__AMBIENT_ORB__?.isWebGL) return;
+      const canvas = document.getElementById("ambient-orb-canvas");
+      const ring = document.getElementById("ambient-orbit-ring");
+      if (!canvas || typeof window.__CREATE_LIVING_ORB__ !== "function") return;
+      const webglOrb = window.__CREATE_LIVING_ORB__({ canvas, ring });
+      if (webglOrb) {
+        orbState = webglOrb.state;
+        bindOrbTimeline(orbState);
+        window.ScrollTrigger?.refresh?.();
+      }
+    });
+
     const header = document.getElementById("site-header");
     const cinemaBand = document.getElementById("gallery");
 
@@ -324,28 +368,16 @@
       });
     });
 
-    // Subtle Hero entrance (starts readable so nothing ever feels hidden)
+    // Subtle Hero entrance (starts crisp and readable so nothing ever feels faded)
     gsapLib.fromTo(
       "[data-hero-reveal]",
-      { opacity: 0.45, y: 18 },
-      { opacity: 1, y: 0, duration: 0.65, stagger: 0.07, ease: "power3.out", clearProps: "transform,opacity" }
+      { opacity: 0.92, y: 12 },
+      { opacity: 1, y: 0, duration: 0.55, stagger: 0.05, ease: "power3.out", clearProps: "transform,opacity" }
     );
 
     // Persistent Orb scroll-linked journey across ALL sections
     if (orbState) {
-      gsapLib
-        .timeline({
-          scrollTrigger: {
-            trigger: "#main-content",
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 0.8
-          }
-        })
-        .to(orbState, { x: 0.14, y: 0.42, rScale: 1.18, alpha: 0.52, ringRot: 36, ease: "none" })
-        .to(orbState, { x: 0.84, y: 0.36, rScale: 0.96, alpha: 0.92, ringRot: 78, ease: "none" })
-        .to(orbState, { x: 0.18, y: 0.62, rScale: 1.08, alpha: 0.86, ringRot: 122, ease: "none" })
-        .to(orbState, { x: 0.78, y: 0.5, rScale: 1.24, alpha: 0.9, ringRot: 168, ease: "none" });
+      bindOrbTimeline(orbState);
     }
 
     // Flowing Hero film depth scale

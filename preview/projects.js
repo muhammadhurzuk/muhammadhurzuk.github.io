@@ -213,24 +213,25 @@
 
   const init = () => {
     if (initialized) return;
-    const cylinder = document.getElementById("reel-cylinder");
-    if (!cylinder) return;
+    const reelViewport = document.getElementById("reel-viewport");
+    if (!reelViewport) return;
     initialized = true;
 
     let currentDomain = "all";
     let filtered = [...PREVIEW_SYSTEMS];
     let activeIdx = 0;
-    let displayPos = 0; // smooth continuous index for drag/lerp
+    let displayPos = 0;
     let viewMode = "reel";
     let drawerIdx = 0;
-    let isDragging = false;
-    let dragStartX = 0;
-    let dragStartPos = 0;
-    let dragMoved = false;
-    let rafId = null;
+    let reelMode = "fallback";
+    let reel3d = null;
+    let fallbackTouchStartX = 0;
+    let fallbackTouchMoved = false;
+    let lastVernierPos = -999;
 
     // Elements
-    const reelViewport = document.getElementById("reel-viewport");
+    const reelCanvas = document.getElementById("reel-canvas");
+    const reelFallback = document.getElementById("reel-mobile-fallback");
     const reelBgTitle = document.getElementById("reel-bg-title");
     const reelVernier = document.getElementById("reel-vernier");
     const reelCounter = document.getElementById("reel-counter");
@@ -267,58 +268,17 @@
     const drawerPrev = document.getElementById("drawer-prev");
     const drawerNext = document.getElementById("drawer-next");
 
-    let cardEls = [];
     let vernierBtns = [];
 
-    const getReelDims = () => {
-      const vw = reelViewport ? reelViewport.clientWidth : 1200;
-      const isMobile = vw < 680;
-      const cardW = isMobile ? Math.max(240, Math.min(310, Math.round(vw * 0.72))) : Math.max(330, Math.min(430, Math.round(vw * 0.34)));
-      const cardH = Math.round(cardW * 0.625);
-      const n = filtered.length;
-      const isRing = n >= 5;
-      const stepDeg = isRing ? 360 / n : 36;
-      const radius = isRing
-        ? Math.max(cardW * 0.92, Math.round((cardW + (isMobile ? 28 : 54)) / (2 * Math.tan(Math.PI / n))))
-        : Math.round(cardW * (isMobile ? 1.18 : 1.45));
-      return { cardW, cardH, stepDeg, radius, isRing, n };
-    };
+    const wrapIdx = (idx, n) => (n > 0 ? ((idx % n) + n) % n : 0);
 
-    const wrapIdx = (idx, n) => ((idx % n) + n) % n;
+    const canUseWebGLReel = () =>
+      window.innerWidth >= 680 &&
+      !prefersReducedMotion &&
+      Boolean(reelCanvas) &&
+      typeof window.__CREATE_CURVED_REEL__ === "function";
 
-    const shortestDelta = (i, pos, n, isRing) => {
-      let d = i - pos;
-      if (isRing && n > 1) {
-        while (d > n / 2) d -= n;
-        while (d < -n / 2) d += n;
-      }
-      return d;
-    };
-
-    const syncVideoPlayback = () => {
-      if (viewMode !== "reel") {
-        cardEls.forEach((el) => {
-          const v = el.querySelector("video");
-          if (v && !v.paused) v.pause();
-        });
-        return;
-      }
-      const { n, isRing } = getReelDims();
-      cardEls.forEach((el, i) => {
-        const v = el.querySelector("video");
-        if (!v) return;
-        const d = Math.abs(shortestDelta(i, activeIdx, n, isRing));
-        if (d <= 1.05 && !prefersReducedMotion) {
-          if (v.readyState === 0) v.load();
-          const p = v.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        } else if (!v.paused) {
-          v.pause();
-        }
-      });
-    };
-
-    const updateReadout = () => {
+    const updateReadout = (animate = true) => {
       const item = filtered[activeIdx];
       if (!item) return;
 
@@ -335,102 +295,49 @@
           .join("");
       }
 
-      if (window.gsap && !prefersReducedMotion) {
+      if (animate && window.gsap && !prefersReducedMotion) {
         window.gsap.fromTo(
           [reelTitle, reelDesc, reelMetrics],
           { opacity: 0.45, y: 6 },
-          { opacity: 1, y: 0, duration: 0.32, ease: "power2.out", overwrite: true }
+          { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", overwrite: true }
         );
       }
     };
 
-    const updateVernier = () => {
+    const updateVernier = (pos = displayPos) => {
       const totalTicks = vernierBtns.length;
       if (!totalTicks || !filtered.length) return;
       const n = filtered.length;
       const maxPos = Math.max(1, n - 1);
-      const frac = n === 1 ? 0.5 : (wrapIdx(Math.round(displayPos), n) / maxPos);
-      // smooth continuous position normalized 0..1
       let smoothFrac = 0.5;
       if (n > 1) {
-        let p = displayPos % n;
+        let p = pos % n;
         if (p < 0) p += n;
-        smoothFrac = Math.min(1, Math.max(0, p / maxPos));
+        // Map ring wrap smoothly around endpoints
+        if (p > maxPos) {
+          const wrapT = Math.min(1, p - maxPos);
+          smoothFrac = maxPos / maxPos * (1 - wrapT);
+        } else {
+          smoothFrac = Math.min(1, Math.max(0, p / maxPos));
+        }
       }
       const centerTick = smoothFrac * (totalTicks - 1);
 
       vernierBtns.forEach((btn, idx) => {
         const dist = Math.abs(idx - centerTick);
-        const h = Math.round(9 + 23 * Math.exp(-(dist * dist) / 9));
+        const h = Math.round(8 + 26 * Math.exp(-(dist * dist) / 9));
         btn.style.height = `${h}px`;
         const targetIdx = Number(btn.dataset.projectIdx);
-        btn.classList.toggle("is-active", targetIdx === activeIdx && dist < 1.2);
-        btn.setAttribute("aria-selected", String(targetIdx === activeIdx && dist < 1.2));
+        const isCurrent = targetIdx === activeIdx && dist < 1.35;
+        btn.classList.toggle("is-active", isCurrent);
+        btn.setAttribute("aria-selected", String(isCurrent));
       });
-      void frac;
-    };
-
-    const applyCylinderTransforms = () => {
-      const dims = getReelDims();
-      const { cardW, cardH, stepDeg, radius, isRing, n } = dims;
-      cylinder.style.setProperty("--reel-card-w", `${cardW}px`);
-      cylinder.style.setProperty("--reel-card-h", `${cardH}px`);
-
-      cardEls.forEach((el, i) => {
-        const delta = shortestDelta(i, displayPos, n, isRing);
-        const angle = delta * stepDeg;
-        const absD = Math.abs(delta);
-        const zPull = isRing ? -radius : -radius * 0.92;
-        const scale = Math.max(0.84, 1 - absD * 0.055);
-        const opacity = absD > 2.6 ? 0.12 : Math.max(0.32, 1 - absD * 0.24);
-        el.style.transform = `translateZ(${zPull}px) rotateY(${angle}deg) translateZ(${radius}px) scale(${scale})`;
-        el.style.opacity = String(opacity.toFixed(3));
-        el.style.zIndex = String(Math.round(100 - absD * 10));
-        el.classList.toggle("is-active", i === activeIdx);
-      });
-
-      updateVernier();
-    };
-
-    const tickLoop = () => {
-      const dims = getReelDims();
-      let target = activeIdx;
-      if (dims.isRing && dims.n > 1) {
-        const d = shortestDelta(activeIdx, displayPos, dims.n, true);
-        target = displayPos + d;
-      }
-      const diff = target - displayPos;
-      if (!isDragging) {
-        if (Math.abs(diff) < 0.002) {
-          displayPos = wrapIdx(activeIdx, dims.n);
-          applyCylinderTransforms();
-          rafId = null;
-          return;
-        }
-        displayPos += diff * 0.14;
-      }
-      applyCylinderTransforms();
-      rafId = window.requestAnimationFrame(tickLoop);
-    };
-
-    const scheduleTick = () => {
-      if (rafId === null) rafId = window.requestAnimationFrame(tickLoop);
-    };
-
-    const goToIndex = (nextIdx) => {
-      const n = filtered.length;
-      if (!n) return;
-      const dims = getReelDims();
-      activeIdx = dims.isRing ? wrapIdx(nextIdx, n) : Math.max(0, Math.min(n - 1, nextIdx));
-      updateReadout();
-      syncVideoPlayback();
-      scheduleTick();
     };
 
     const buildVernier = () => {
       if (!reelVernier) return;
       const n = filtered.length;
-      const ticks = 29;
+      const ticks = 31;
       reelVernier.innerHTML = "";
       vernierBtns = [];
       for (let i = 0; i < ticks; i += 1) {
@@ -448,39 +355,129 @@
         reelVernier.appendChild(btn);
         vernierBtns.push(btn);
       }
+      lastVernierPos = -999;
+      updateVernier(displayPos);
     };
 
-    const buildReel = () => {
-      cylinder.innerHTML = "";
-      cardEls = filtered.map((item, i) => {
-        const card = document.createElement("div");
-        card.className = "reel-card";
-        card.dataset.id = item.id;
-        card.dataset.index = String(i);
-        const posterAttr = item.poster ? ` poster="${item.poster}"` : "";
-        card.innerHTML = `
-          <div class="reel-card-inner">
-            <video src="${item.src}"${posterAttr} muted loop playsinline preload="metadata"></video>
-            <div class="reel-card-label">
-              <span>${pad2(i + 1)} · ${item.shortName}</span>
-              <span>${item.metrics[0].v}</span>
-            </div>
-          </div>`;
-        card.addEventListener("click", () => {
-          if (dragMoved) return;
-          if (i === activeIdx) {
-            openDrawer(i);
-          } else {
-            goToIndex(i);
-          }
-        });
-        cylinder.appendChild(card);
-        return card;
+    const syncFallbackCard = () => {
+      if (!reelFallback) return;
+      const item = filtered[activeIdx];
+      if (!item) {
+        reelFallback.innerHTML = "";
+        return;
+      }
+      const posterAttr = item.poster ? ` poster="${item.poster}"` : "";
+      reelFallback.innerHTML = `
+        <div class="reel-fallback-card" role="button" tabindex="0" aria-label="Inspect ${item.title}">
+          <video src="${item.src}"${posterAttr} muted loop playsinline preload="metadata"></video>
+          <span class="reel-fallback-hint">Swipe</span>
+          <div class="reel-fallback-label">
+            <span>${pad2(activeIdx + 1)} · ${item.shortName}</span>
+            <span>${item.metrics[0].v}</span>
+          </div>
+        </div>`;
+
+      const card = reelFallback.querySelector(".reel-fallback-card");
+      const vid = reelFallback.querySelector("video");
+      if (vid && !prefersReducedMotion && viewMode === "reel") {
+        if (vid.readyState === 0) vid.load();
+        const p = vid.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+      card?.addEventListener("click", () => {
+        if (fallbackTouchMoved) return;
+        openDrawer(activeIdx);
       });
+      card?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDrawer(activeIdx);
+        }
+      });
+    };
+
+    const handleFrameSync = ({ displayPos: nextPos, velocity }) => {
+      displayPos = nextPos;
+      if (Math.abs(nextPos - lastVernierPos) > 0.004) {
+        lastVernierPos = nextPos;
+        updateVernier(nextPos);
+      }
+      if (reelBgTitle) {
+        const pxShift = Math.max(-52, Math.min(52, -(velocity || 0) * 14));
+        reelBgTitle.style.transform = `translate(calc(-50% + ${pxShift.toFixed(1)}px), -58%)`;
+      }
+    };
+
+    const destroyWebGLReel = () => {
+      if (reel3d) {
+        reel3d.destroy();
+        reel3d = null;
+      }
+    };
+
+    const mountReel = () => {
+      if (canUseWebGLReel()) {
+        if (reelFallback) {
+          reelFallback.hidden = true;
+          const v = reelFallback.querySelector("video");
+          if (v && !v.paused) v.pause();
+        }
+        if (reelCanvas) reelCanvas.hidden = false;
+
+        if (!reel3d) {
+          const instance = window.__CREATE_CURVED_REEL__({
+            canvas: reelCanvas,
+            viewport: reelViewport,
+            items: filtered,
+            onSelectChange: (nextIdx) => {
+              activeIdx = nextIdx;
+              updateReadout(true);
+            },
+            onInspect: (idx) => openDrawer(idx),
+            onFrame: handleFrameSync
+          });
+          if (instance) {
+            reel3d = instance;
+            reelMode = "webgl";
+            reel3d.setPaused(viewMode !== "reel");
+            buildVernier();
+            updateReadout(false);
+            return;
+          }
+        } else {
+          reelMode = "webgl";
+          reel3d.setItems(filtered);
+          reel3d.setPaused(viewMode !== "reel");
+          buildVernier();
+          updateReadout(false);
+          return;
+        }
+      }
+
+      // Clean fallback for mobile (< 680px), reduced motion, or no WebGL
+      destroyWebGLReel();
+      reelMode = "fallback";
+      if (reelCanvas) reelCanvas.hidden = true;
+      if (reelFallback) reelFallback.hidden = false;
+      if (reelBgTitle) reelBgTitle.style.transform = "translate(-50%, -58%)";
+      syncFallbackCard();
       buildVernier();
-      applyCylinderTransforms();
-      updateReadout();
-      syncVideoPlayback();
+      updateReadout(false);
+    };
+
+    const goToIndex = (nextIdx) => {
+      const n = filtered.length;
+      if (!n) return;
+      const target = n >= 5 ? wrapIdx(nextIdx, n) : Math.max(0, Math.min(n - 1, nextIdx));
+      if (reelMode === "webgl" && reel3d) {
+        reel3d.goTo(target);
+      } else {
+        activeIdx = target;
+        displayPos = target;
+        syncFallbackCard();
+        updateVernier(target);
+        updateReadout(true);
+      }
     };
 
     const buildBento = () => {
@@ -544,7 +541,13 @@
       if (reelModeEl) reelModeEl.hidden = mode !== "reel";
       if (bentoModeEl) bentoModeEl.hidden = mode !== "bento";
 
+      if (reel3d) {
+        reel3d.setPaused(mode !== "reel");
+        if (mode === "reel") reel3d.resize();
+      }
       if (mode === "bento") {
+        const fv = reelFallback?.querySelector("video");
+        if (fv && !fv.paused) fv.pause();
         buildBento();
         if (window.gsap && !prefersReducedMotion) {
           window.gsap.fromTo(
@@ -553,10 +556,9 @@
             { opacity: 1, y: 0, duration: 0.45, stagger: 0.05, ease: "power3.out", clearProps: "transform,opacity" }
           );
         }
-      } else {
-        applyCylinderTransforms();
+      } else if (reelMode === "fallback") {
+        syncFallbackCard();
       }
-      syncVideoPlayback();
       window.ScrollTrigger?.refresh?.();
       window.__LENIS__?.resize?.();
     };
@@ -571,13 +573,13 @@
         btn.classList.toggle("is-active", active);
         btn.setAttribute("aria-pressed", String(active));
       });
-      buildReel();
+      mountReel();
       if (viewMode === "bento") buildBento();
       window.ScrollTrigger?.refresh?.();
       window.__LENIS__?.resize?.();
     };
 
-    // Drawer controls (clean opacity + y slide, zero FLIP overshoot)
+    // Drawer controls
     const renderDrawer = (idx) => {
       drawerIdx = wrapIdx(idx, filtered.length);
       const item = filtered[drawerIdx];
@@ -645,54 +647,32 @@
       window.__LENIS__?.start?.();
     };
 
-    // Bind Reel controls & drag
+    // Bind Reel controls
     reelPrev?.addEventListener("click", () => goToIndex(activeIdx - 1));
     reelNext?.addEventListener("click", () => goToIndex(activeIdx + 1));
     reelInspectBtn?.addEventListener("click", () => openDrawer(activeIdx));
     bentoBackReel?.addEventListener("click", () => setViewMode("reel"));
 
-    reelViewport?.addEventListener("keydown", (e) => {
+    reelViewport.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight") { e.preventDefault(); goToIndex(activeIdx + 1); }
       if (e.key === "ArrowLeft") { e.preventDefault(); goToIndex(activeIdx - 1); }
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(activeIdx); }
     });
 
-    reelViewport?.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".reel-nav")) return;
-      isDragging = true;
-      dragMoved = false;
-      dragStartX = e.clientX;
-      dragStartPos = displayPos;
-      reelViewport.classList.add("is-dragging");
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-        rafId = null;
+    // Touch swipe for mobile fallback mode
+    reelFallback?.addEventListener("touchstart", (e) => {
+      fallbackTouchStartX = e.touches[0]?.clientX || 0;
+      fallbackTouchMoved = false;
+    }, { passive: true });
+    reelFallback?.addEventListener("touchend", (e) => {
+      const endX = e.changedTouches[0]?.clientX || 0;
+      const dx = endX - fallbackTouchStartX;
+      if (Math.abs(dx) > 42) {
+        fallbackTouchMoved = true;
+        goToIndex(activeIdx + (dx < 0 ? 1 : -1));
+        window.setTimeout(() => { fallbackTouchMoved = false; }, 60);
       }
-    });
-
-    window.addEventListener("pointermove", (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - dragStartX;
-      if (Math.abs(dx) > 6) dragMoved = true;
-      const dims = getReelDims();
-      const rawPos = dragStartPos - dx / Math.max(160, dims.cardW * 0.65);
-      displayPos = dims.isRing ? rawPos : Math.max(-0.35, Math.min(dims.n - 0.65, rawPos));
-      const nearest = dims.isRing ? wrapIdx(Math.round(displayPos), dims.n) : Math.max(0, Math.min(dims.n - 1, Math.round(displayPos)));
-      if (nearest !== activeIdx) {
-        activeIdx = nearest;
-        updateReadout();
-      }
-      applyCylinderTransforms();
-    });
-
-    window.addEventListener("pointerup", () => {
-      if (!isDragging) return;
-      isDragging = false;
-      reelViewport?.classList.remove("is-dragging");
-      syncVideoPlayback();
-      scheduleTick();
-      window.setTimeout(() => { dragMoved = false; }, 60);
-    });
+    }, { passive: true });
 
     filterButtons.forEach((btn) => btn.addEventListener("click", () => applyFilter(btn.dataset.domain || "all")));
     toggleButtons.forEach((btn) => btn.addEventListener("click", () => setViewMode(btn.dataset.viewMode || "reel")));
@@ -708,10 +688,25 @@
       }
     });
 
+    // Upgrade cleanly if reel3d.js ES module finishes loading right after unlock
+    window.addEventListener("preview-reel3d-ready", () => {
+      if (reelMode === "fallback" && canUseWebGLReel()) {
+        mountReel();
+      }
+    });
+
+    // Handle crossing the 680px breakpoint cleanly without leaking WebGL contexts
     let resizeTimer = null;
     window.addEventListener("resize", () => {
       window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => applyCylinderTransforms(), 80);
+      resizeTimer = window.setTimeout(() => {
+        const shouldBeWebGL = canUseWebGLReel();
+        if ((shouldBeWebGL && reelMode !== "webgl") || (!shouldBeWebGL && reelMode === "webgl")) {
+          mountReel();
+        } else if (reel3d) {
+          reel3d.resize();
+        }
+      }, 120);
     });
 
     // TinyWins Numbered Hairline Focus-Drum (Experience)
@@ -791,6 +786,7 @@
     // Expose safe debug snapshot
     window.__GALLERY_STATE__ = () => ({
       viewMode,
+      reelMode,
       domain: currentDomain,
       activeIdx,
       count: filtered.length,
@@ -800,13 +796,13 @@
     });
 
     // Initial render
-    buildReel();
+    mountReel();
   };
 
   window.__INIT_OBSIDIAN_ARCHIVE__ = init;
 
   const autoStart = () => {
-    if (document.getElementById("reel-cylinder")) init();
+    if (document.getElementById("reel-viewport")) init();
   };
 
   if (document.readyState === "loading") {
